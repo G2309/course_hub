@@ -32,11 +32,11 @@ Consultados el 25 de noviembre de 2026. Todos los montos están en dólares.
 
 | Concepto | Bunny Stream | Cloudflare Stream | Mux |
 | --- | --- | --- | --- |
-| Codificación | Gratis | Gratis | Gratis en 1080p basic; Plus desde $0.03125/min |
+| Codificación | Gratis | Gratis | Gratis en 1080p basic. Plus desde $0.03125/min |
 | Almacenamiento | Desde $0.01/GB al mes | $5/mes por bloque de 1,000 minutos | $0.003/min al mes |
 | Entrega | Desde $0.005/GB | $1 por cada 1,000 minutos | $0.001/min después de 100,000 min gratis al mes |
 | Mínimo o crédito | $1/mes | Bloque de $5/mes | $20 de crédito mensual en PAYG |
-| Seguridad incluida | Token, hotlink y marca de agua | URLs firmadas | URLs firmadas y restricción de dominio y referidor |
+| Seguridad incluida | URLs firmadas con token, hotlink y marca de agua | URLs firmadas | URLs firmadas y restricción de dominio y referidor |
 | Página de precios | [bunny.net/pricing/stream](https://bunny.net/pricing/stream) | [developers.cloudflare.com/stream/pricing](https://developers.cloudflare.com/stream/pricing/) | [mux.com/pricing/video](https://www.mux.com/pricing/video) |
 
 ### Estimado para el curso más largo

@@ -4,7 +4,7 @@ Investigado el 25 de noviembre de 2026. La pregunta es si conviene cambiar React
 
 ## Primero, una distinción
 
-`node_modules` grandes no consumen memoria ni CPU en producción: ocupan disco y alargan la instalación y el build. Eso se ataca con un gestor de paquetes eficiente y con menos dependencias, no cambiando de framework. El costo en el navegador es el JavaScript que se envía; el costo en el servidor es el proceso en ejecución.
+`node_modules` grandes no consumen memoria ni CPU en producción: ocupan disco y alargan la instalación y el build. Eso se ataca con un gestor de paquetes eficiente y con menos dependencias, no cambiando de framework. El costo en el navegador es el JavaScript que se envía. El costo en el servidor es el proceso en ejecución.
 
 ## Backend
 
@@ -29,7 +29,7 @@ Hono es la alternativa real: arranca más rápido, usa algo menos de memoria e i
 | --- | --- | --- |
 | Vite + React SPA | ~58 KB gzip | Aplicaciones con mucha interacción y estado compartido |
 | Astro sin islas | 0 KB | Páginas de contenido, landing, documentación |
-| Astro con una isla de React | ~59 KB | Una interacción aislada; sigue cargando React completo |
+| Astro con una isla de React | ~59 KB | Una interacción aislada. Sigue cargando React completo |
 | SvelteKit | ~12–32 KB | Aplicaciones interactivas con presupuesto de bundle ajustado |
 
 Astro no abarata React: en cuanto hidratas un componente, el navegador descarga React y React DOM igual que en una SPA. La ventaja aparece solo cuando puedes no enviar framework alguno. Course Hub tiene login, cuestionarios, progreso y panel de administración: son islas por todas partes, así que Astro perdería su ventaja y añadiría una capa más.

@@ -25,7 +25,7 @@ Repartiendo a la mitad las actividades que abarcan dos semanas:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Horas | 24 | 24 | 26 | 15 | 25 | 20 | 35 | 11 |
 
-El promedio es 22.5 horas por semana. La semana 7 concentra 35 horas y las semanas 4 y 8 quedan ligeras. Antes de empezar, conviene adelantar 6 a 8 horas de seguridad y pruebas desde la semana 7 a las semanas 4 a 6. El total no cambia; se reparte mejor.
+El promedio es 22.5 horas por semana. La semana 7 concentra 35 horas y las semanas 4 y 8 quedan ligeras. Antes de empezar, conviene adelantar 6 a 8 horas de seguridad y pruebas desde la semana 7 a las semanas 4 a 6. El total no cambia. Se reparte mejor.
 
 ## Verificación de las 180 horas
 
