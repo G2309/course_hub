@@ -16,7 +16,7 @@
 
 ## Video: opción que se presenta al cliente
 
-La opción propuesta para alojar las lecciones es **Bunny Stream**. Es la decisión que queda en el stack y la que se presenta al doctor.
+La opción propuesta para alojar las lecciones es **Bunny Stream**. Es la decisión que queda en el stack y la opción presentada.
 
 ### Por qué Bunny Stream
 

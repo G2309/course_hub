@@ -42,7 +42,7 @@ La documentación vive en la rama `docs`, fuera de estas 180 horas. El pipeline 
 
 ## Hitos de aceptación
 
-- Diseño aprobado por el doctor.
+- Diseño aprobado.
 - Videos y preguntas entregados.
 - Precios definidos y acceso a QPayPro Premium disponible.
 - Dos rondas de ajustes cerradas.
@@ -50,7 +50,7 @@ La documentación vive en la rama `docs`, fuera de estas 180 horas. El pipeline 
 
 ## Condición de las horas
 
-El estimado alcanza si el doctor entrega videos y preguntas antes de integrar el video, aprueba el diseño antes de construir la interfaz, define los precios y da acceso a QPayPro Premium antes de integrar pagos. No hay margen para cambios de alcance: cualquier demora o ajuste adicional se reprograma. Si se quiere un colchón, se pueden sumar unas 27 horas, un 15%.
+El estimado alcanza si se entregan videos y preguntas antes de integrar el video, se aprueba el diseño antes de construir la interfaz, se definen los precios y se da acceso a QPayPro Premium antes de integrar pagos. No hay margen para cambios de alcance: cualquier demora o ajuste adicional se reprograma. Si se quiere un colchón, se pueden sumar unas 27 horas, un 15%.
 
 ## Entregable final
 

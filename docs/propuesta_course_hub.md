@@ -17,7 +17,7 @@
 | Correos automáticos | Bienvenida, recibo de pago y recuperación de contraseña |
 | Diseño para celular | Pensado primero para verse bien en el teléfono |
 
-## Identidad y configuración confirmada
+## Identidad y configuración
 
 | Dato | Valor |
 | --- | --- |
@@ -25,7 +25,7 @@
 | Correo de notificaciones y soporte | contacto@vitaris.com.gt |
 | Dominio | `.com` nuevo en Cloudflare Registrar |
 | Pasarela de pago | QPayPro plan Premium, Q195/mes más comisión desde 3.5% + Q2.95 por transacción, a confirmar |
-| Administrador | El doctor, con verificación en dos pasos |
+| Administrador | Con verificación en dos pasos |
 | Material de marca | Guía de marca, logo y muestra de certificado en `docs/assets/vitaris/` |
 | Colores del logo | Azul marino, turquesa y verde, según el material adjunto |
 | Certificado | Se toma como base la muestra `muestra-encabezado-B.pdf` |
@@ -130,10 +130,6 @@ Bunny Stream es la opción presentada. Mantiene 720p y 1080p nítidos e incluye 
 | 8. Seguridad, pruebas y entrega | 24 | Respaldos, pruebas, 2 rondas de ajustes, publicación y capacitación |
 | **Total** | **180** |  |
 
-La suma de las 17 actividades es 180 horas. El desglose de actividades por branch está en `docs/06_roadmap.md`.
-
-Las horas alcanzan si el cliente entrega videos y preguntas antes de integrar el video, aprueba el diseño antes de construir la interfaz, define los precios y da acceso a su cuenta de QPayPro Premium antes de integrar pagos. No hay margen para cambios de alcance. Cualquier demora o ajuste adicional se reprograma. Si se desea un colchón, se pueden sumar unas 27 horas, un 15%.
-
 ### Pasos para integrar el video
 
 1. Crear la cuenta y la biblioteca en Bunny Stream, con región Standard para Latinoamérica.
@@ -169,8 +165,8 @@ Las horas alcanzan si el cliente entrega videos y preguntas antes de integrar el
 | Hosting en Railway | $5/mes |
 | Dominio en Cloudflare Registrar | A confirmar |
 | DNS, HTTPS y protección en Cloudflare | $0 |
-| Video en Bunny Stream | Incluido en el mantenimiento |
-| Correos en Resend | Incluidos en el mantenimiento |
+| Video en Bunny Stream | Desde $1/mes. Con 100 alumnos, ~$10/mes |
+| Correos en Resend | $0 hasta 3,000 correos/mes |
 
 ## Responsabilidades de cada parte
 

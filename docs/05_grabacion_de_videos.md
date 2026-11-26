@@ -1,6 +1,6 @@
 # 05 — Grabación de videos
 
-Recomendación para grabar el curso con buena calidad, sin equipo profesional y sin perder nitidez al subirlo a Bunny Stream. El doctor graba en **Mac** y normalmente lo hace a **1080p**. Conviene probar otras configuraciones antes de grabar las 5 horas completas.
+Recomendación para grabar el curso con buena calidad, sin equipo profesional y sin perder nitidez al subirlo a Bunny Stream. La grabación se hace en **Mac** y normalmente a **1080p**. Conviene probar otras configuraciones antes de grabar las 5 horas completas.
 
 ## Equipo y permisos
 

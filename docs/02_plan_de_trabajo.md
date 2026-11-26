@@ -37,7 +37,7 @@ La suma de las 17 actividades de la propuesta es correcta: 180 horas. Alcanzan p
 - La cuenta de QPayPro está abierta y en modo de prueba antes de la semana 5.
 - Las dos rondas de ajustes se piden dentro del plazo acordado.
 
-No hay margen para imprevistos: cualquier cambio de alcance o demora del cliente se reprograma en lugar de absorberse. Para una propuesta cerrada se mantienen las 180 horas y esa condición queda por escrito en las responsabilidades de cada parte. Si el doctor quiere un colchón, la alternativa es sumar cerca de 27 horas, un 15%, para cubrir retrasos y hallazgos de las pruebas finales.
+No hay margen para imprevistos: cualquier cambio de alcance o demora del cliente se reprograma en lugar de absorberse. Para una propuesta cerrada se mantienen las 180 horas y esa condición queda por escrito en las responsabilidades de cada parte. Si se quiere un colchón, la alternativa es sumar cerca de 27 horas, un 15%, para cubrir retrasos y hallazgos de las pruebas finales.
 
 ## Pasos para integrar el video
 
