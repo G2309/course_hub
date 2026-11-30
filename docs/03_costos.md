@@ -6,11 +6,11 @@ Precios consultados el 25 de noviembre de 2026. Montos en dólares salvo que dig
 
 | Concepto | Quién lo paga | Detalle |
 | --- | --- | --- |
-| Desarrollo | Cliente | Q2,520 |
+| Desarrollo | Cliente | Q3,300. Son 110 horas a Q30/hora |
 | Dominio | Cliente | Descartado el dominio de UVG. Se compra un `.com` en Cloudflare Registrar, alrededor de $8–11 al año (~Q62–85) |
 | Hosting en Railway | Cliente | El desarrollador entrega y administra el proyecto, pero la cuenta y el pago son del cliente |
 | QPayPro | Cliente | Plan Premium, Q195/mes, con comisión desde 3.5% + Q2.95 por transacción. La tarifa exacta depende del giro, a confirmar |
-| Mantenimiento | Cliente al desarrollador | 20% de cada venta, aparte del hosting. Incluye hasta **5 horas mensuales** para cambios, actualizaciones, soporte técnico, seguridad y respaldos. No incluye hosting ni dominio |
+| Mantenimiento | Cliente al desarrollador | 15% de cada venta, aparte del hosting. Incluye hasta **5 horas mensuales** para cambios, actualizaciones, soporte técnico, seguridad y respaldos. No incluye hosting ni dominio |
 | Video y correos | Cliente | Bunny Stream desde $1/mes y Resend gratis hasta 3,000 correos/mes |
 
 Queda por definir si el dominio se paga directamente en Cloudflare Registrar o si te reembolsan.
@@ -51,7 +51,7 @@ Supuestos: curso de 5 horas en 1080p, tarifa Standard de Bunny, Railway en el ra
 | 10 | Q247–327 | Q8–16 | Q205 | Q460–548 |
 | 30 | Q247–327 | Q23–47 | Q614 | Q884–988 |
 
-El mantenimiento de 20% sobre las ventas se calcula aparte de estas cifras y lo paga el cliente al desarrollador.
+El mantenimiento de 15% sobre las ventas se calcula aparte de estas cifras y lo paga el cliente al desarrollador.
 
 ## Fuentes
 

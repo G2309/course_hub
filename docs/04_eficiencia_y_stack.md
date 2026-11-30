@@ -19,7 +19,7 @@ Otras mediciones en un solo núcleo dan Fastify 19,918 lecturas/s y Hono 18,397,
 
 Si te referías a **FastAPI de Python**: no aparece en estas comparativas de Node y no es más ligero. Python tiene un runtime más pesado y más sobrecarga por petición. Cambiar de Fastify a FastAPI subiría el consumo y obligaría a reescribir el proyecto.
 
-Hono es la alternativa real: arranca más rápido, usa algo menos de memoria e instala muchos menos paquetes. Elysia va aún mejor, pero depende de Bun. Migrar hoy no compensa: la diferencia absoluta son unos pocos MB y el costo es rehacer validación, plugins, logging y pruebas dentro de las 180 horas previstas.
+Hono es la alternativa real: arranca más rápido, usa algo menos de memoria e instala muchos menos paquetes. Elysia va aún mejor, pero depende de Bun. Migrar hoy no compensa: la diferencia absoluta son unos pocos MB y el costo es rehacer validación, plugins, logging y pruebas dentro de las 110 horas previstas.
 
 **Decisión:** mantener Fastify. Es el más rápido o el segundo en casi todas las mediciones, ya está en el stack y su sobrecarga es de decenas de MB, no de cientos.
 

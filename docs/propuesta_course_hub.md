@@ -35,24 +35,24 @@
 
 | # | Actividad | Qué se hace | Horas |
 | --- | --- | --- | --- |
-| 1 | Análisis y planificación | Definición de la estructura de cursos, lecciones y cuestionarios | 10 |
-| 2 | Diseño de interfaz | Bocetos de pantallas, colores, tipografía, versión para celular | 12 |
-| 3 | Configuración del proyecto | Repositorio, Railway, Cloudflare, dominio, entornos de prueba y producción | 8 |
-| 4 | Base de datos | Tablas de usuarios, cursos, lecciones, preguntas, inscripciones, progreso y pagos | 10 |
-| 5 | Cuentas y login | Registro, verificación de correo, recuperación de contraseña, sesiones, roles, verificación en dos pasos | 16 |
-| 6 | Catálogo y página del curso | Lista de cursos, detalle del curso, lista de lecciones en orden | 12 |
-| 7 | Integración de video | Conexión con Bunny, URLs firmadas, reproductor, correo del alumno sobre el video | 12 |
-| 8 | Cuestionarios | Creación de preguntas, calificación en el servidor, pistas al equivocarse y desbloqueo de lecciones | 18 |
-| 9 | Progreso del alumno | Lecciones completadas, notas, porcentaje de avance | 8 |
-| 10 | Integración de pagos | Cobro con QPayPro, confirmación del pago, inscripción automática, pruebas en modo de prueba | 16 |
-| 11 | Inscripción manual | Inscribir alumnos que pagan por depósito o transferencia | 4 |
-| 12 | Panel de administración | Subir videos, crear y editar cuestionarios, ver alumnos y ventas | 16 |
-| 13 | Certificado | Generación del certificado en PDF al terminar el curso | 8 |
-| 14 | Correos automáticos | Bienvenida, recibo de pago, recuperación de contraseña | 6 |
-| 15 | Seguridad | Límite de intentos, límite de sesiones, encabezados de seguridad, respaldos semanales, revisión final | 8 |
-| 16 | Pruebas y correcciones | Pruebas en computadora y celular, corrección de errores, 2 rondas de ajustes | 10 |
-| 17 | Publicación y capacitación | Puesta en línea y capacitación para usar el panel | 6 |
-|  |  | **Total** | **180** |
+| 1 | Análisis y planificación | Definición de la estructura de cursos, lecciones y cuestionarios | 6 |
+| 2 | Diseño de interfaz | Bocetos de pantallas, colores, tipografía, versión para celular | 7 |
+| 3 | Configuración del proyecto | Repositorio, Railway, Cloudflare, dominio, entornos de prueba y producción | 5 |
+| 4 | Base de datos | Tablas de usuarios, cursos, lecciones, preguntas, inscripciones, progreso y pagos | 6 |
+| 5 | Cuentas y login | Registro, verificación de correo, recuperación de contraseña, sesiones, roles, verificación en dos pasos | 10 |
+| 6 | Catálogo y página del curso | Lista de cursos, detalle del curso, lista de lecciones en orden | 7 |
+| 7 | Integración de video | Conexión con Bunny, URLs firmadas, reproductor, correo del alumno sobre el video | 7 |
+| 8 | Cuestionarios | Creación de preguntas, calificación en el servidor, pistas al equivocarse y desbloqueo de lecciones | 11 |
+| 9 | Progreso del alumno | Lecciones completadas, notas, porcentaje de avance | 5 |
+| 10 | Integración de pagos | Cobro con QPayPro, confirmación del pago, inscripción automática, pruebas en modo de prueba | 10 |
+| 11 | Inscripción manual | Inscribir alumnos que pagan por depósito o transferencia | 2 |
+| 12 | Panel de administración | Subir videos, crear y editar cuestionarios, ver alumnos y ventas | 10 |
+| 13 | Certificado | Generación del certificado en PDF al terminar el curso | 5 |
+| 14 | Correos automáticos | Bienvenida, recibo de pago, recuperación de contraseña | 4 |
+| 15 | Seguridad | Límite de intentos, límite de sesiones, encabezados de seguridad, respaldos semanales, revisión final | 5 |
+| 16 | Pruebas y correcciones | Pruebas en computadora y celular, corrección de errores, 2 rondas de ajustes | 6 |
+| 17 | Publicación y capacitación | Puesta en línea y capacitación para usar el panel | 4 |
+|  |  | **Total** | **110** |
 
 ## Tecnología
 
@@ -120,15 +120,15 @@ Bunny Stream es la opción presentada. Mantiene 720p y 1080p nítidos e incluye 
 
 | Fase | Horas | Entregable |
 | --- | --- | --- |
-| 1. Análisis y configuración | 18 | Estructura de cursos y entornos listos en Railway y Cloudflare |
-| 2. Diseño de interfaz | 12 | Pantallas de celular y escritorio aprobadas |
-| 3. Base de datos y cuentas | 26 | Login, recuperación, roles y verificación en dos pasos |
-| 4. Catálogo y video | 24 | Cursos visibles y lecciones con video protegido |
-| 5. Cuestionarios y progreso | 26 | Calificación en el servidor, pistas al equivocarse y avance guardado |
-| 6. Pagos e inscripción | 20 | Cobro con QPayPro e inscripción manual |
-| 7. Panel, certificado y correos | 30 | Panel de administración, certificado en PDF y correos automáticos |
-| 8. Seguridad, pruebas y entrega | 24 | Respaldos, pruebas, 2 rondas de ajustes, publicación y capacitación |
-| **Total** | **180** |  |
+| 1. Análisis y configuración | 11 | Estructura de cursos y entornos listos en Railway y Cloudflare |
+| 2. Diseño de interfaz | 7 | Pantallas de celular y escritorio aprobadas |
+| 3. Base de datos y cuentas | 16 | Login, recuperación, roles y verificación en dos pasos |
+| 4. Catálogo y video | 14 | Cursos visibles y lecciones con video protegido |
+| 5. Cuestionarios y progreso | 16 | Calificación en el servidor, pistas al equivocarse y avance guardado |
+| 6. Pagos e inscripción | 12 | Cobro con QPayPro e inscripción manual |
+| 7. Panel, certificado y correos | 19 | Panel de administración, certificado en PDF y correos automáticos |
+| 8. Seguridad, pruebas y entrega | 15 | Respaldos, pruebas, 2 rondas de ajustes, publicación y capacitación |
+| **Total** | **110** |  |
 
 ### Pasos para integrar el video
 
@@ -147,15 +147,15 @@ Bunny Stream es la opción presentada. Mantiene 720p y 1080p nítidos e incluye 
 
 | Concepto | Valor |
 | --- | --- |
-| Horas de desarrollo | 180 horas |
-| Tarifa por hora | Q14/hora |
-| Total desarrollo | Q2,520 |
+| Horas de desarrollo | 110 horas |
+| Tarifa por hora | Q30/hora |
+| Total desarrollo | Q3,300 |
 
 ### Mantenimiento mensual
 
 | Concepto | Valor |
 | --- | --- |
-| Mantenimiento | 20% de cada venta |
+| Mantenimiento | 15% de cada venta |
 | Horas incluidas | Hasta 5 horas mensuales para cambios, actualizaciones, soporte técnico, seguridad y respaldos |
 
 ## Costo mensual para mantener la página
