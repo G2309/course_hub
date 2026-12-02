@@ -32,7 +32,7 @@ La estructura visual sigue a LinkedIn Learning, pero los colores son los de Vita
 | `brand-accent` | `#2CA563` Verde | Acento de marca |
 | `brand-text` | `#0E7C75` Teal texto | Texto teal legible sobre fondos claros |
 | `brand-gold` | `#C8960C` Dorado | Detalles y destacados |
-| `gold-text` | `#8A6606` Dorado texto | Texto de insignias de certificación |
+| `gold-text` | `#866206` Dorado texto | Texto de insignias de certificación |
 | `gold-surface` | `#F6EBCB` Dorado claro | Fondo de insignias de certificación |
 
 ### Texto y bordes

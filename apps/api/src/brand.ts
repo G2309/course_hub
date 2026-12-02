@@ -32,6 +32,8 @@ function isNotFound(error: unknown): boolean {
   );
 }
 
+const hexColor = /^#[0-9A-Fa-f]{6}$/;
+
 function parseBranding(raw: string): Branding {
   const parsed: unknown = JSON.parse(raw);
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
@@ -41,7 +43,8 @@ function parseBranding(raw: string): Branding {
   const result = {} as Branding;
   for (const key of brandingKeys) {
     const value = record[key];
-    result[key] = typeof value === "string" ? value : "";
+    const text = typeof value === "string" ? value : "";
+    result[key] = key === "primaryColor" || key === "secondaryColor" ? (hexColor.test(text) ? text : "") : text;
   }
   return result;
 }

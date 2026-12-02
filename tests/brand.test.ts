@@ -57,6 +57,20 @@ describe("readBranding", () => {
     });
   });
 
+  it("drops invalid color values instead of passing them to css", async () => {
+    fsMock.readFile.mockResolvedValue(
+      JSON.stringify({
+        name: "Academia",
+        primaryColor: "url(https://example.com/tracker.png)",
+        secondaryColor: "#445566",
+      }),
+    );
+
+    const result = await readBranding();
+    expect(result.primaryColor).toBe("");
+    expect(result.secondaryColor).toBe("#445566");
+  });
+
   it("falls back to the example file when the configured file is missing", async () => {
     fsMock.readFile
       .mockRejectedValueOnce(Object.assign(new Error("missing"), { code: "ENOENT" }))

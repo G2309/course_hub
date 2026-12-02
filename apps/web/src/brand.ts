@@ -23,6 +23,8 @@ export const emptyBrand: Brand = {
   secondaryColor: ''
 }
 
+const hexColor = /^#[0-9A-Fa-f]{6}$/
+
 export function applyBrand(brand: Brand): void {
   const root = document.documentElement
   const tokens: Array<[string, string]> = [
@@ -31,7 +33,7 @@ export function applyBrand(brand: Brand): void {
     ['--brand-accent', brand.accentColor ?? '']
   ]
   for (const [token, value] of tokens) {
-    if (value !== '') root.style.setProperty(token, value)
+    if (hexColor.test(value)) root.style.setProperty(token, value)
   }
 }
 
