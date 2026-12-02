@@ -128,10 +128,23 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
+export function apiUrl(path: string): string {
+  const env = import.meta.env as Record<string, unknown>
+  const raw = env.VITE_API_URL
+  if (typeof raw !== 'string' || raw.trim() === '') return `/api${path}`
+  try {
+    const url = new URL(raw.trim())
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return `/api${path}`
+    return `${url.origin}/api${path}`
+  } catch {
+    return `/api${path}`
+  }
+}
+
 async function request(path: string, options: RequestOptions = {}): Promise<unknown> {
   let response: Response
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(apiUrl(path), {
       method: options.method ?? 'GET',
       credentials: 'include',
       headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
@@ -374,7 +387,7 @@ export async function submitQuiz(lessonId: string, answers: Record<string, strin
 export async function downloadCertificate(courseId: string): Promise<void> {
   let response: Response
   try {
-    response = await fetch(`/api/certificates/${encodeURIComponent(courseId)}`, {
+    response = await fetch(apiUrl(`/certificates/${encodeURIComponent(courseId)}`), {
       credentials: 'include'
     })
   } catch {

@@ -12,5 +12,4 @@ coverage
 *.dump
 *.log
 docs
-scripts
 *.md

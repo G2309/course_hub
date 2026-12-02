@@ -5,35 +5,52 @@ Plataforma de cursos con catálogo, inscripciones de alumnos y empresas, cuestio
 ## Requisitos
 
 - Node 24
-- pnpm 12
-- PostgreSQL 17 y Docker con Compose para el entorno completo
+- pnpm 12.9.0
+- PostgreSQL 17 para correr sin contenedores
+- Docker con Compose para el entorno local completo
 
-## Puesta en marcha
+## Estado del desarrollo
 
-Copia las plantillas y rellena tus propios valores.
+El código funcional está en `main` y en las ramas `feat`, `fix`, `test` y `release`. Cada cambio se desarrolla en su rama y se mergea a `main`. La documentación vive aparte en la rama `docs`.
+
+```bash
+git log --oneline --graph --decorate --all -12
+git branch -vv
+pnpm test
+```
+
+## Ver la aplicación en local
+
+La forma más rápida es con contenedores. Incluye PostgreSQL, migraciones, API y web.
 
 ```bash
 cp .env.example .env
 cp config/branding.example.json config/branding.json
+docker compose up --build
 ```
 
-Con tu base PostgreSQL en marcha y `DATABASE_URL` apuntando a ella:
+Abre `http://localhost:8080` para ver la web. Comprueba la API con `curl http://localhost:3000/health` y el contenedor web con `curl http://localhost:8080/healthz`. Para bajar todo usa `docker compose down`. Agrega `-v` si también quieres borrar la base.
+
+`docker-compose.yml`, `Dockerfile.web` y `nginx.conf` son solo para local. En producción la API va en Railway y el frontend en Cloudflare Pages.
+
+## Correr sin contenedores
+
+Con PostgreSQL en `localhost:5432`, exporta las variables y levanta los dos procesos.
 
 ```bash
 pnpm install
+set -a && . ./.env && set +a
 pnpm migrate
 pnpm dev
 ```
 
-`pnpm dev` levanta la API en el puerto 3000. Para ver la web, abre otra terminal y ejecuta `pnpm --filter course-hub-web dev`. La web envía sus llamadas a `/api` en esa API.
-
-Para levantar todo con Docker:
+En otra terminal:
 
 ```bash
-docker compose up --build
+pnpm --filter course-hub-web dev
 ```
 
-La web queda disponible en `http://localhost:8080`.
+Abre `http://localhost:5173`. Vite envía `/api` al puerto 3000.
 
 ## Verificaciones
 
@@ -45,7 +62,35 @@ pnpm build
 
 ## Marca y diseño
 
-Cambia los datos de marca solo en `config/branding.json`. El diseño de la interfaz se define después en `design.md`.
+Cambia los datos de marca solo en `config/branding.json`. `design.md` define la estructura visual de LinkedIn Learning con la paleta de Vitaris y ya está aplicado en `apps/web/src/theme.css`.
+
+## Despliegue
+
+Railway no despliega `docker-compose.yml`. Crea un servicio por pieza desde el mismo repositorio.
+
+### API en Railway
+
+1. Crea el proyecto y agrega PostgreSQL gestionado.
+2. Crea el servicio `api`, conecta el repositorio y usa `Dockerfile.api`. `railway.json` ya fija el builder y `startCommand: node apps/api/dist/server.js`.
+3. Railway inyecta `DATABASE_URL` desde el servicio de PostgreSQL. Completa el resto de las variables de `.env.example`, en especial `BETTER_AUTH_URL`, `TRUSTED_ORIGINS`, `CORS_ORIGINS`, `APP_NAME`, `BETTER_AUTH_SECRET`, `EMAIL_FROM`, `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_TOKEN_AUTH_KEY` y `QPAYPRO_WEBHOOK_SECRET`.
+4. Genera el dominio público de la API y corre las migraciones contra esa base con `DATABASE_URL` de Railway y `pnpm migrate`.
+5. Comprueba `https://api.tudominio.com/health`.
+
+`config/branding.json` está ignorado por git y no llega a Railway. Para usar la marca real, súbelo al repositorio o móntalo como volumen y apunta `BRANDING_PATH` a ese archivo. Sin él la API cae en `config/branding.example.json`.
+
+`railway.web.json` se eliminó porque el frontend no se despliega en Railway.
+
+### Frontend en Cloudflare Pages
+
+1. Conecta el repositorio a Cloudflare Pages.
+2. Comando de build: `pnpm --filter course-hub-web build`.
+3. Directorio de salida: `apps/web/dist`.
+4. Variable de build: `VITE_API_URL` con el origen de la API, por ejemplo `https://api.tudominio.com`. El frontend agrega `/api` a ese origen.
+5. Agrega el dominio de Pages a `CORS_ORIGINS` y `TRUSTED_ORIGINS` en Railway, separado por comas.
+6. Usa subdominios del mismo dominio para la API y el frontend, por ejemplo `api.tudominio.com` y `cursos.tudominio.com`, para que las cookies de sesión no sean de terceros.
+7. Mueve el CNAME en Cloudflare al dominio final.
+
+Con `VITE_API_URL` vacío, el frontend usa `/api` relativo, que es lo que necesitan Vite y nginx en local.
 
 ## Cambio de cuenta en Railway
 

@@ -17,35 +17,21 @@ permissions:
 
 jobs:
   verify:
-    name: ${{ matrix.project }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - project: api
-            directory: .
-            lockfile: pnpm-lock.yaml
-          - project: web
-            directory: apps/web
-            lockfile: apps/web/pnpm-lock.yaml
-    defaults:
-      run:
-        working-directory: ${{ matrix.directory }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 10.34.9
+          version: 12.9.0
           run_install: false
 
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: ${{ matrix.lockfile }}
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Instala dependencias
         run: pnpm install --frozen-lockfile
