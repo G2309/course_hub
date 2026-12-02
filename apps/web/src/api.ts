@@ -212,6 +212,21 @@ function safeUrl(value: string): string {
   return url.toString()
 }
 
+export function safeImageUrl(value: string): string {
+  const trimmed = value.trim()
+  if (trimmed === '') return ''
+  if (/[\\\t\n\r\0]/.test(trimmed)) return ''
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed
+  try {
+    const url = new URL(trimmed)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return ''
+    if (url.username !== '' || url.password !== '') return ''
+    return url.toString()
+  } catch {
+    return ''
+  }
+}
+
 function normalizeUser(value: unknown): User | null {
   const source = asRecord(asRecord(value).user ?? value)
   const email = asString(source.email).trim()

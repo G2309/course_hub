@@ -264,10 +264,20 @@ small {
 }
 
 .brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
   color: var(--brand-primary);
   font-size: 1.125rem;
   font-weight: 700;
   text-decoration: none;
+}
+
+.brand-mark {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
 }
 
 .brand-link:hover {

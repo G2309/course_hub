@@ -64,6 +64,8 @@ pnpm build
 
 Cambia los datos de marca solo en `config/branding.json`. `design.md` define la estructura visual de LinkedIn Learning con la paleta de Vitaris y ya está aplicado en `apps/web/src/theme.css`.
 
+El logo de Vitaris está en `apps/web/public/vitaris-mark.jpg` y se usa como favicon y en la topbar. `logoUrl` en `config/branding.json` permite reemplazarlo por otra ruta o URL.
+
 ## Despliegue
 
 Railway no despliega `docker-compose.yml`. Crea un servicio por pieza desde el mismo repositorio.

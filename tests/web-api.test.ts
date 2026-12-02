@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { apiUrl } from "../apps/web/src/api.js";
+import { apiUrl, safeImageUrl } from "../apps/web/src/api.js";
 
 describe("apiUrl", () => {
   afterEach(() => {
@@ -42,5 +42,45 @@ describe("apiUrl", () => {
   it("rechaza valores que no son URLs", () => {
     vi.stubEnv("VITE_API_URL", "no-es-una-url");
     expect(apiUrl("/brand")).toBe("/api/brand");
+  });
+});
+
+describe("safeImageUrl", () => {
+  it("acepta rutas del mismo origen", () => {
+    expect(safeImageUrl("/vitaris-mark.jpg")).toBe("/vitaris-mark.jpg");
+    expect(safeImageUrl("  /vitaris-mark.jpg  ")).toBe("/vitaris-mark.jpg");
+  });
+
+  it("acepta URLs http y https", () => {
+    expect(safeImageUrl("https://cdn.example.com/logo.png")).toBe("https://cdn.example.com/logo.png");
+    expect(safeImageUrl("http://localhost:8080/logo.png")).toBe("http://localhost:8080/logo.png");
+  });
+
+  it("devuelve vacio para valores vacios", () => {
+    expect(safeImageUrl("")).toBe("");
+    expect(safeImageUrl("   ")).toBe("");
+  });
+
+  it("rechaza esquemas peligrosos", () => {
+    expect(safeImageUrl("javascript:alert(1)")).toBe("");
+    expect(safeImageUrl("data:image/png;base64,AAAA")).toBe("");
+    expect(safeImageUrl("file:///etc/passwd")).toBe("");
+  });
+
+  it("rechaza URLs relativas a otro origen y texto que no es URL", () => {
+    expect(safeImageUrl("//evil.example.com/x.png")).toBe("");
+    expect(safeImageUrl("no-es-una-url")).toBe("");
+  });
+
+  it("rechaza barras invertidas y caracteres de control en la ruta", () => {
+    expect(safeImageUrl("/\\evil.example.com/x.png")).toBe("");
+    expect(safeImageUrl("/\t/evil.example.com/x.png")).toBe("");
+    expect(safeImageUrl("/\n/evil.example.com/x.png")).toBe("");
+    expect(safeImageUrl("/\0/x.png")).toBe("");
+  });
+
+  it("rechaza userinfo en la URL", () => {
+    expect(safeImageUrl("https://user:pass@cdn.example.com/logo.png")).toBe("");
+    expect(safeImageUrl("https://user@cdn.example.com/logo.png")).toBe("");
   });
 });
