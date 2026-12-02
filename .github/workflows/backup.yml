@@ -1,0 +1,45 @@
+name: backup
+
+on:
+  schedule:
+    - cron: "0 6 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepara rclone
+        env:
+          RCLONE_CONFIG_CONTENT: ${{ secrets.RCLONE_CONFIG }}
+        run: |
+          install -d -m 700 "$HOME/.config/rclone"
+          printf '%s\n' "$RCLONE_CONFIG_CONTENT" > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+
+      - name: Respalda PostgreSQL
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RCLONE_REMOTE: ${{ secrets.RCLONE_REMOTE }}
+          RCLONE_REMOTE_2: ${{ secrets.RCLONE_REMOTE_2 }}
+          BACKUP_KEEP: "5"
+        run: |
+          docker run --rm \
+            --volume "${{ github.workspace }}/scripts:/scripts:ro" \
+            --volume "$HOME/.config/rclone:/root/.config/rclone:ro" \
+            --env DATABASE_URL \
+            --env RCLONE_REMOTE \
+            --env RCLONE_REMOTE_2 \
+            --env BACKUP_KEEP \
+            postgres:17-alpine3.23 \
+            sh -c "apk add --no-cache bash rclone >/dev/null && bash /scripts/backup-db.sh"

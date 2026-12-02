@@ -1,0 +1,10 @@
+{
+  "name": "Academia Test",
+  "tagline": "Aprende probando",
+  "logoUrl": "https://example.com/logo.png",
+  "supportEmail": "soporte@example.com",
+  "certificateTitle": "Certificado de Finalización",
+  "certificateIssuer": "Academia Test",
+  "primaryColor": "#123456",
+  "secondaryColor": "#abcdef"
+}
