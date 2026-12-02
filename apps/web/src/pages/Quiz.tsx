@@ -1,23 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import type { CSSProperties } from 'react'
 import { errorMessage, getQuiz, submitQuiz, type Quiz as QuizData, type QuizResult } from '../api'
 
 type QuizPageProps = {
   courseId: string
   lessonId: string
-}
-
-const fieldsetStyle: CSSProperties = {
-  display: 'grid',
-  gap: '0.4rem',
-  margin: '0 0 1rem',
-  padding: '0.75rem 1rem'
-}
-
-const optionStyle: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '0.5rem'
 }
 
 export default function QuizPage({ courseId, lessonId }: QuizPageProps) {
@@ -79,15 +65,15 @@ export default function QuizPage({ courseId, lessonId }: QuizPageProps) {
     }
   }
 
-  if (loading) return <p>Cargando cuestionario</p>
+  if (loading) return <p className="muted">Cargando cuestionario</p>
 
   if (error !== '' && quiz === null) {
     return (
       <section>
         <h1>Cuestionario</h1>
         <div role="alert">
-          <p>{error}</p>
-          <button type="button" onClick={() => setAttempt(attempt + 1)}>Reintentar</button>
+          <p className="error-text">{error}</p>
+          <button type="button" className="btn btn-secondary" onClick={() => setAttempt(attempt + 1)}>Reintentar</button>
         </div>
         <p><a href={`#/courses/${encodeURIComponent(courseId)}`}>Volver al curso</a></p>
       </section>
@@ -113,12 +99,12 @@ export default function QuizPage({ courseId, lessonId }: QuizPageProps) {
       {result === null ? (
         <form noValidate onSubmit={handleSubmit}>
           {quiz.questions.map((question, questionIndex) => (
-            <fieldset key={question.id} style={fieldsetStyle}>
+            <fieldset key={question.id}>
               <legend>{question.prompt}</legend>
               {question.options.map((option, optionIndex) => {
                 const inputId = `pregunta-${questionIndex}-opcion-${optionIndex}`
                 return (
-                  <div key={option.id} style={optionStyle}>
+                  <div key={option.id} className="option">
                     <input
                       id={inputId}
                       type="radio"
@@ -134,17 +120,21 @@ export default function QuizPage({ courseId, lessonId }: QuizPageProps) {
               })}
             </fieldset>
           ))}
-          {error !== '' && <p role="alert">{error}</p>}
-          <button type="submit" disabled={pending}>{pending ? 'Enviando' : 'Enviar respuestas'}</button>
+          {error !== '' && <p className="error-text" role="alert">{error}</p>}
+          <button type="submit" className="btn btn-primary" disabled={pending}>
+            {pending ? 'Enviando' : 'Enviar respuestas'}
+          </button>
         </form>
       ) : (
         <section aria-live="polite">
-          <h2>{result.passed ? 'Aprobaste el cuestionario' : 'Todavía no apruebas'}</h2>
+          <h2 className={result.passed ? 'success-text' : 'error-text'}>
+            {result.passed ? 'Aprobaste el cuestionario' : 'Todavía no apruebas'}
+          </h2>
           <p>Resultado: {result.percent}%</p>
           {result.hints.length > 0 && (
             <>
               <h3>Pistas para mejorar</h3>
-              <ul>
+              <ul className="hint-list">
                 {result.hints.map((hint, index) => <li key={index}>{hint}</li>)}
               </ul>
             </>
@@ -153,7 +143,7 @@ export default function QuizPage({ courseId, lessonId }: QuizPageProps) {
             <p><a href={`#/courses/${encodeURIComponent(courseId)}/certificate`}>Ver certificado</a></p>
           )}
           <p><a href={lessonLink}>Volver a la lección</a></p>
-          <button type="button" onClick={restart}>Intentar de nuevo</button>
+          <button type="button" className="btn btn-secondary" onClick={restart}>Intentar de nuevo</button>
         </section>
       )}
     </section>

@@ -47,13 +47,13 @@ export default function Certificate({ courseId }: CertificateProps) {
     <section>
       <p><a href={`#/courses/${encodeURIComponent(courseId)}`}>Volver al curso</a></p>
       <h1>{heading}</h1>
-      <p>Descarga tu certificado cuando hayas completado las actividades del curso.</p>
-      {brand.name !== '' && <p>Emitido por {brand.name}</p>}
-      <button type="button" onClick={handleDownload} disabled={pending}>
+      <p className="muted">Descarga tu certificado cuando hayas completado las actividades del curso.</p>
+      {brand.name !== '' && <p><span className="badge-gold">Emitido por {brand.name}</span></p>}
+      <button type="button" className="btn btn-primary" onClick={handleDownload} disabled={pending}>
         {pending ? 'Preparando descarga' : 'Descargar certificado'}
       </button>
-      {message !== '' && <p role="status">{message}</p>}
-      {error !== '' && <p role="alert">{error}</p>}
+      {message !== '' && <p className="success-text" role="status">{message}</p>}
+      {error !== '' && <p className="error-text" role="alert">{error}</p>}
     </section>
   )
 }

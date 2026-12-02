@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import type { CSSProperties } from 'react'
 import {
   createCompanyEnrollment,
   createCourse,
@@ -27,35 +26,6 @@ const slugPattern = /^[a-z0-9-]+$/
 const uuidPattern = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
 const videoIdPattern = /^[A-Za-z0-9-]*$/
 
-const formStyle: CSSProperties = {
-  display: 'grid',
-  gap: '0.75rem',
-  maxWidth: '32rem'
-}
-
-const fieldStyle: CSSProperties = {
-  display: 'grid',
-  gap: '0.25rem'
-}
-
-const checkStyle: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '0.5rem'
-}
-
-const optionStyle: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '0.5rem'
-}
-
-const tabsStyle: CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '0.5rem'
-}
-
 function parseOptionalInteger(value: string): number | null {
   if (value.trim() === '') return null
   const parsed = Number(value)
@@ -70,7 +40,7 @@ function CourseSelect(props: {
   onChange: (value: string) => void
 }) {
   return (
-    <div style={fieldStyle}>
+    <div className="field">
       <label htmlFor={props.id}>{props.label}</label>
       <select id={props.id} value={props.value} onChange={(event) => props.onChange(event.target.value)} required>
         <option value="">Selecciona un curso</option>
@@ -140,8 +110,8 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} style={formStyle}>
-      <div style={fieldStyle}>
+    <form noValidate onSubmit={handleSubmit} className="form-grid">
+      <div className="field">
         <label htmlFor="course-slug">Slug</label>
         <input
           id="course-slug"
@@ -153,11 +123,11 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
         />
         <small id="course-slug-help">Minúsculas, números y guiones</small>
       </div>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="course-title">Título</label>
         <input id="course-title" type="text" value={title} onChange={(event) => setTitle(event.target.value)} required />
       </div>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="course-description">Descripción</label>
         <textarea
           id="course-description"
@@ -166,7 +136,7 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
           onChange={(event) => setDescription(event.target.value)}
         />
       </div>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="course-price">Precio en centavos</label>
         <input
           id="course-price"
@@ -178,7 +148,7 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
           required
         />
       </div>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="course-currency">Moneda</label>
         <input
           id="course-currency"
@@ -189,7 +159,7 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
           required
         />
       </div>
-      <div style={checkStyle}>
+      <div className="check">
         <input
           id="course-published"
           type="checkbox"
@@ -198,9 +168,9 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
         />
         <label htmlFor="course-published">Publicado</label>
       </div>
-      {error !== '' && <p role="alert">{error}</p>}
-      {message !== '' && <p role="status">{message}</p>}
-      <button type="submit" disabled={pending}>{pending ? 'Guardando' : 'Crear curso'}</button>
+      {error !== '' && <p className="error-text" role="alert">{error}</p>}
+      {message !== '' && <p className="success-text" role="status">{message}</p>}
+      <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? 'Guardando' : 'Crear curso'}</button>
     </form>
   )
 }
@@ -275,17 +245,17 @@ function LessonForm(props: {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} style={formStyle}>
+    <form noValidate onSubmit={handleSubmit} className="form-grid">
       <CourseSelect id="lesson-course" label="Curso" value={courseId} courses={props.courses} onChange={setCourseId} />
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="lesson-title">Título</label>
         <input id="lesson-title" type="text" value={title} onChange={(event) => setTitle(event.target.value)} required />
       </div>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="lesson-video">Identificador del video en Bunny</label>
         <input id="lesson-video" type="text" value={videoId} onChange={(event) => setVideoId(event.target.value)} />
       </div>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="lesson-position">Posición</label>
         <input
           id="lesson-position"
@@ -296,7 +266,7 @@ function LessonForm(props: {
           onChange={(event) => setPosition(event.target.value)}
         />
       </div>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="lesson-duration">Duración en segundos</label>
         <input
           id="lesson-duration"
@@ -307,8 +277,8 @@ function LessonForm(props: {
           onChange={(event) => setDuration(event.target.value)}
         />
       </div>
-      {error !== '' && <p role="alert">{error}</p>}
-      {message !== '' && <p role="status">{message}</p>}
+      {error !== '' && <p className="error-text" role="alert">{error}</p>}
+      {message !== '' && <p className="success-text" role="status">{message}</p>}
       {created !== null && (
         <p>
           Identificador: <code>{created.id}</code>.{' '}
@@ -317,7 +287,7 @@ function LessonForm(props: {
           </a>
         </p>
       )}
-      <button type="submit" disabled={pending}>{pending ? 'Guardando' : 'Crear lección'}</button>
+      <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? 'Guardando' : 'Crear lección'}</button>
     </form>
   )
 }
@@ -381,8 +351,8 @@ function QuestionForm({ suggestedLessonId }: { suggestedLessonId: string }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} style={formStyle}>
-      <div style={fieldStyle}>
+    <form noValidate onSubmit={handleSubmit} className="form-grid">
+      <div className="field">
         <label htmlFor="question-lesson">Identificador de la lección</label>
         <input
           id="question-lesson"
@@ -392,7 +362,7 @@ function QuestionForm({ suggestedLessonId }: { suggestedLessonId: string }) {
           required
         />
       </div>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="question-prompt">Enunciado</label>
         <textarea
           id="question-prompt"
@@ -403,7 +373,7 @@ function QuestionForm({ suggestedLessonId }: { suggestedLessonId: string }) {
         />
       </div>
       {labels.map((label, index) => (
-        <div key={optionIds[index]} style={fieldStyle}>
+        <div key={optionIds[index]} className="field">
           <label htmlFor={`question-option-${optionIds[index]}`}>Opción {index + 1}</label>
           <input
             id={`question-option-${optionIds[index]}`}
@@ -414,10 +384,10 @@ function QuestionForm({ suggestedLessonId }: { suggestedLessonId: string }) {
           />
         </div>
       ))}
-      <fieldset style={{ margin: 0, padding: '0.5rem 0.75rem' }}>
+      <fieldset>
         <legend>Respuesta correcta</legend>
         {labels.map((label, index) => (
-          <div key={optionIds[index]} style={optionStyle}>
+          <div key={optionIds[index]} className="option">
             <input
               id={`question-correct-${optionIds[index]}`}
               type="radio"
@@ -431,7 +401,7 @@ function QuestionForm({ suggestedLessonId }: { suggestedLessonId: string }) {
           </div>
         ))}
       </fieldset>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="question-position">Posición</label>
         <input
           id="question-position"
@@ -442,9 +412,9 @@ function QuestionForm({ suggestedLessonId }: { suggestedLessonId: string }) {
           onChange={(event) => setPosition(event.target.value)}
         />
       </div>
-      {error !== '' && <p role="alert">{error}</p>}
-      {message !== '' && <p role="status">{message}</p>}
-      <button type="submit" disabled={pending}>{pending ? 'Guardando' : 'Crear pregunta'}</button>
+      {error !== '' && <p className="error-text" role="alert">{error}</p>}
+      {message !== '' && <p className="success-text" role="status">{message}</p>}
+      <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? 'Guardando' : 'Crear pregunta'}</button>
     </form>
   )
 }
@@ -486,8 +456,8 @@ function EnrollmentForm({ courses }: { courses: Course[] }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} style={formStyle}>
-      <div style={fieldStyle}>
+    <form noValidate onSubmit={handleSubmit} className="form-grid">
+      <div className="field">
         <label htmlFor="enrollment-user">Identificador del usuario</label>
         <input
           id="enrollment-user"
@@ -498,9 +468,9 @@ function EnrollmentForm({ courses }: { courses: Course[] }) {
         />
       </div>
       <CourseSelect id="enrollment-course" label="Curso" value={courseId} courses={courses} onChange={setCourseId} />
-      {error !== '' && <p role="alert">{error}</p>}
-      {message !== '' && <p role="status">{message}</p>}
-      <button type="submit" disabled={pending}>{pending ? 'Guardando' : 'Inscribir usuario'}</button>
+      {error !== '' && <p className="error-text" role="alert">{error}</p>}
+      {message !== '' && <p className="success-text" role="status">{message}</p>}
+      <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? 'Guardando' : 'Inscribir usuario'}</button>
     </form>
   )
 }
@@ -565,8 +535,8 @@ function CompanyForm({ courses }: { courses: Course[] }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} style={formStyle}>
-      <div style={fieldStyle}>
+    <form noValidate onSubmit={handleSubmit} className="form-grid">
+      <div className="field">
         <label htmlFor="company-id">Identificador de la empresa</label>
         <input
           id="company-id"
@@ -576,11 +546,11 @@ function CompanyForm({ courses }: { courses: Course[] }) {
           required
         />
       </div>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="company-name">Nombre completo</label>
         <input id="company-name" type="text" value={name} onChange={(event) => setName(event.target.value)} required />
       </div>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="company-email">Correo electrónico</label>
         <input
           id="company-email"
@@ -590,7 +560,7 @@ function CompanyForm({ courses }: { courses: Course[] }) {
           required
         />
       </div>
-      <div style={fieldStyle}>
+      <div className="field">
         <label htmlFor="company-password">Contraseña inicial</label>
         <input
           id="company-password"
@@ -604,9 +574,9 @@ function CompanyForm({ courses }: { courses: Course[] }) {
         <small id="company-password-help">Usa al menos 8 caracteres</small>
       </div>
       <CourseSelect id="company-course" label="Curso" value={courseId} courses={courses} onChange={setCourseId} />
-      {error !== '' && <p role="alert">{error}</p>}
-      {message !== '' && <p role="status">{message}</p>}
-      <button type="submit" disabled={pending}>{pending ? 'Guardando' : 'Crear cuenta e inscribir'}</button>
+      {error !== '' && <p className="error-text" role="alert">{error}</p>}
+      {message !== '' && <p className="success-text" role="status">{message}</p>}
+      <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? 'Guardando' : 'Crear cuenta e inscribir'}</button>
     </form>
   )
 }
@@ -644,12 +614,13 @@ export default function Admin() {
     <section>
       <h1>Administración</h1>
       <p>Crea cursos, lecciones y preguntas, e inscribe usuarios y empresas.</p>
-      {coursesError !== '' && <p role="alert">{coursesError}</p>}
-      <div role="group" aria-label="Secciones de administración" style={tabsStyle}>
+      {coursesError !== '' && <p className="error-text" role="alert">{coursesError}</p>}
+      <div role="group" aria-label="Secciones de administración" className="tabs">
         {tabs.map((item) => (
           <button
             key={item.id}
             type="button"
+            className={tab === item.id ? 'tab tab-active' : 'tab'}
             aria-pressed={tab === item.id}
             onClick={() => setTab(item.id)}
           >

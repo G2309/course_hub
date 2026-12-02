@@ -61,15 +61,29 @@ export default function Login({ onAuthenticated }: LoginProps) {
   const heading = brand.name === '' ? 'Ingresa a tu cuenta' : `Ingresa a ${brand.name}`
 
   return (
-    <section style={{ maxWidth: '26rem' }}>
+    <section className="form-grid">
       <h1>{heading}</h1>
-      <div role="group" aria-label="Modo de acceso" style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-        <button type="button" aria-pressed={mode === 'sign-in'} onClick={() => switchMode('sign-in')}>Iniciar sesión</button>
-        <button type="button" aria-pressed={mode === 'sign-up'} onClick={() => switchMode('sign-up')}>Crear cuenta</button>
+      <div role="group" aria-label="Modo de acceso" className="tabs">
+        <button
+          type="button"
+          className={mode === 'sign-in' ? 'tab tab-active' : 'tab'}
+          aria-pressed={mode === 'sign-in'}
+          onClick={() => switchMode('sign-in')}
+        >
+          Iniciar sesión
+        </button>
+        <button
+          type="button"
+          className={mode === 'sign-up' ? 'tab tab-active' : 'tab'}
+          aria-pressed={mode === 'sign-up'}
+          onClick={() => switchMode('sign-up')}
+        >
+          Crear cuenta
+        </button>
       </div>
-      <form noValidate onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.85rem' }}>
+      <form noValidate onSubmit={handleSubmit}>
         {mode === 'sign-up' && (
-          <div style={{ display: 'grid', gap: '0.25rem' }}>
+          <div className="field">
             <label htmlFor="login-name">Nombre completo</label>
             <input
               id="login-name"
@@ -82,7 +96,7 @@ export default function Login({ onAuthenticated }: LoginProps) {
             />
           </div>
         )}
-        <div style={{ display: 'grid', gap: '0.25rem' }}>
+        <div className="field">
           <label htmlFor="login-email">Correo electrónico</label>
           <input
             id="login-email"
@@ -95,7 +109,7 @@ export default function Login({ onAuthenticated }: LoginProps) {
             required
           />
         </div>
-        <div style={{ display: 'grid', gap: '0.25rem' }}>
+        <div className="field">
           <label htmlFor="login-password">Contraseña</label>
           <input
             id="login-password"
@@ -109,8 +123,8 @@ export default function Login({ onAuthenticated }: LoginProps) {
           />
           <small id="login-password-help">Usa al menos 8 caracteres</small>
         </div>
-        {error !== '' && <p role="alert">{error}</p>}
-        <button type="submit" disabled={pending}>
+        {error !== '' && <p className="error-text" role="alert">{error}</p>}
+        <button type="submit" className="btn btn-primary" disabled={pending}>
           {pending ? 'Enviando' : mode === 'sign-in' ? 'Entrar' : 'Crear cuenta'}
         </button>
       </form>

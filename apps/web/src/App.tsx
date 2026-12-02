@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { errorMessage, getBrand, getSession, signOut, type User } from './api'
-import { BrandContext, emptyBrand, type Brand } from './brand'
+import { BrandContext, applyBrand, emptyBrand, type Brand } from './brand'
 import Layout from './components/Layout'
 import Admin from './pages/Admin'
 import Catalog from './pages/Catalog'
@@ -77,7 +77,9 @@ export default function App() {
     let active = true
     getBrand()
       .then((value) => {
-        if (active) setBrand(value)
+        if (!active) return
+        applyBrand(value)
+        setBrand(value)
       })
       .catch((cause: unknown) => {
         if (active) setBrandError(errorMessage(cause))

@@ -9,6 +9,7 @@ export type Brand = {
   certificateIssuer: string
   primaryColor: string
   secondaryColor: string
+  accentColor?: string
 }
 
 export const emptyBrand: Brand = {
@@ -20,6 +21,18 @@ export const emptyBrand: Brand = {
   certificateIssuer: '',
   primaryColor: '',
   secondaryColor: ''
+}
+
+export function applyBrand(brand: Brand): void {
+  const root = document.documentElement
+  const tokens: Array<[string, string]> = [
+    ['--brand-primary', brand.primaryColor],
+    ['--brand-secondary', brand.secondaryColor],
+    ['--brand-accent', brand.accentColor ?? '']
+  ]
+  for (const [token, value] of tokens) {
+    if (value !== '') root.style.setProperty(token, value)
+  }
 }
 
 export const BrandContext = createContext<Brand>(emptyBrand)

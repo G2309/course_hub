@@ -1,14 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { errorMessage, listCourses, type Course } from '../api'
 import { useBrand } from '../brand'
-
-const listStyle: CSSProperties = {
-  display: 'grid',
-  gap: '1rem',
-  padding: 0,
-  listStyle: 'none'
-}
 
 function formatPrice(priceCents: number, currency: string): string {
   if (priceCents === 0) return 'Gratis'
@@ -49,23 +41,23 @@ export default function Catalog() {
     <section>
       <h1>{brand.name === '' ? 'Catálogo de cursos' : `Cursos de ${brand.name}`}</h1>
       <p>Elige un curso para ver su contenido.</p>
-      {loading && <p>Cargando cursos</p>}
+      {loading && <p className="muted">Cargando cursos</p>}
       {error !== '' && (
         <div role="alert">
-          <p>{error}</p>
-          <button type="button" onClick={() => setAttempt(attempt + 1)}>Reintentar</button>
+          <p className="error-text">{error}</p>
+          <button type="button" className="btn btn-secondary" onClick={() => setAttempt(attempt + 1)}>Reintentar</button>
         </div>
       )}
       {!loading && error === '' && courses.length === 0 && <p>Todavía no hay cursos disponibles.</p>}
       {courses.length > 0 && (
-        <ul style={listStyle}>
+        <ul className="card-grid">
           {courses.map((course) => (
             <li key={course.id}>
-              <article>
+              <article className="card">
                 <h2>
                   <a href={`#/courses/${encodeURIComponent(course.id)}`}>{course.title}</a>
                 </h2>
-                {course.description !== '' && <p>{course.description}</p>}
+                {course.description !== '' && <p className="muted">{course.description}</p>}
                 <p>{formatPrice(course.priceCents, course.currency)}</p>
               </article>
             </li>
