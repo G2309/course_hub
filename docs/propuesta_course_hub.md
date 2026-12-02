@@ -27,7 +27,6 @@
 | Pasarela de pago | QPayPro plan Premium, Q195/mes más comisión desde 3.5% + Q2.95 por transacción, a confirmar |
 | Administrador | Con verificación en dos pasos |
 | Material de marca | Guía de marca, logo y muestra de certificado en `docs/assets/vitaris/` |
-| Colores del logo | Azul marino, turquesa y verde, según el material adjunto |
 | Certificado | Se toma como base la muestra `muestra-encabezado-B.pdf` |
 | Empresas | La empresa paga la totalidad y se crean cuentas para sus empleados. No se usan códigos individuales |
 
@@ -105,16 +104,16 @@ Bunny Stream incluye URLs firmadas con token. Son enlaces que vencen en pocas ho
 | Seguridad incluida | URLs firmadas con token, bloqueo de hotlink y marca de agua | URLs firmadas | URLs firmadas y restricción de dominio y referidor |
 | Página de precios | [bunny.net/pricing/stream](https://bunny.net/pricing/stream) | [developers.cloudflare.com/stream/pricing](https://developers.cloudflare.com/stream/pricing/) | [mux.com/pricing/video](https://www.mux.com/pricing/video) |
 
-**Estimado para el curso más largo.** 5 horas (300 minutos) repartidas en 3 videos de 1 a 2 horas, H.264, 720p a ~4 Mbps y 1080p a ~8 Mbps, con ~10% de sobrecarga.
+**Estimado para el curso más largo.** 5 horas/300 minutos, H.264, 720p a 4 Mbps y 1080p a 8 Mbps, con 10% de sobrecarga.
 
 | Resolución | Tamaño del curso | Almacenamiento Bunny | Entrega por alumno | 1 alumno | 5 alumnos | 10 alumnos | 100 alumnos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 720p | ~10 GB | ~$0.10 | ~$0.05 | ~$0.05 | ~$0.25 | ~$0.50 | ~$5 |
-| 1080p | ~20 GB | ~$0.20 | ~$0.10 | ~$0.10 | ~$0.50 | ~$1 | ~$10 |
+| 720p | 10 GB | $0.10 | $0.05 | $0.05 | $0.25 | $0.50 | $5 |
+| 1080p | 20 GB | $0.20 | $0.10 | $0.10 | $0.50 | $1 | $10 |
 
 Cloudflare Stream es más caro. Mux no incluye marca de agua.
 
-Bunny Stream es la opción presentada. Mantiene 720p y 1080p nítidos e incluye enlaces firmados con expiración y marca de agua sin costo adicional. El gasto estimado con 100 alumnos es de ~$10 en 1080p, más el mínimo de $1. Las tarifas se revisan antes de contratar.
+Yo propongo Bunny Stream porque mantiene 720p y 1080p nítidos, incluye enlaces firmados con expiración y marca de agua sin costo adicional. El gasto estimado con 100 alumnos es de $10 en 1080p, más el mínimo de $1. Las tarifas se revisan antes de contratar.
 
 ## Plan de ejecución
 
@@ -129,17 +128,6 @@ Bunny Stream es la opción presentada. Mantiene 720p y 1080p nítidos e incluye 
 | 7. Panel, certificado y correos | 19 | Panel de administración, certificado en PDF y correos automáticos |
 | 8. Seguridad, pruebas y entrega | 15 | Respaldos, pruebas, 2 rondas de ajustes, publicación y capacitación |
 | **Total** | **110** |  |
-
-### Pasos para integrar el video
-
-1. Crear la cuenta y la biblioteca en Bunny Stream, con región Standard para Latinoamérica.
-2. Guardar las claves de acceso como variables de entorno en Railway, nunca en el repositorio.
-3. Subir los videos desde el panel o por API con TUS reanudable, indicado para archivos de 1 a 2 horas.
-4. Activar URLs firmadas con token que vencen en pocas horas y la marca de agua con el correo del alumno.
-5. Revisar la inscripción en el servidor antes de entregar cada URL firmada.
-6. Integrar el reproductor con HLS adaptativo, 720p como calidad estándar y 1080p como límite.
-7. Probar enlace vencido, hotlink, marca de agua, reproducción en celular y reanudación de subida.
-8. Revisar el consumo de almacenamiento y entrega al cierre de cada mes.
 
 ## Inversión
 
@@ -165,21 +153,6 @@ Bunny Stream es la opción presentada. Mantiene 720p y 1080p nítidos e incluye 
 | Hosting en Railway | $5/mes |
 | Dominio en Cloudflare Registrar | A confirmar |
 | DNS, HTTPS y protección en Cloudflare | $0 |
-| Video en Bunny Stream | Desde $1/mes. Con 100 alumnos, ~$10/mes |
+| Video en Bunny Stream | Desde $1/mes. Con 100 alumnos, $10/mes |
 | Correos en Resend | $0 hasta 3,000 correos/mes |
 
-## Responsabilidades de cada parte
-
-| Responsabilidad | Cliente | Desarrollador |
-| --- | --- | --- |
-| Grabar los videos y crear las preguntas | Sí |  |
-| Definir el precio de cada curso | Sí |  |
-| Mantener la cuenta de QPayPro Premium y dar acceso al modo de prueba | Sí |  |
-| Cargo de QPayPro por transacción | Sí |  |
-| Emitir factura electrónica (FEL) por cada venta | Sí |  |
-| Desarrollar y publicar la plataforma |  | Sí |
-| Dominio y cuenta de Railway | Sí |  |
-| Entrega y administración del hosting en Railway, video y correos |  | Sí |
-| Mantenimiento, respaldos y seguridad, hasta 5 h/mes |  | Sí |
-| Soporte técnico a alumnos |  | Sí |
-| Capacitación para usar el panel |  | Sí |
