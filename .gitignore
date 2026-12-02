@@ -12,6 +12,7 @@ logs/
 .env
 .env.*
 !.env.example
+config/branding.json
 *.pem
 *.key
 credentials*.json
@@ -33,3 +34,4 @@ Thumbs.db
 .direnv/
 result
 result-*
+.playwright-mcp/

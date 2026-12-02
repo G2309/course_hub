@@ -1,0 +1,11 @@
+process.env.DATABASE_URL ??= "postgres://user:password@localhost:5432/course_hub";
+process.env.BETTER_AUTH_SECRET ??= "test-secret-value-with-at-least-32-characters";
+process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
+process.env.APP_NAME ??= "Course Hub Test";
+process.env.EMAIL_DRIVER ??= "console";
+process.env.EMAIL_FROM ??= "no-reply@example.com";
+process.env.RESEND_API_KEY ??= "";
+process.env.BUNNY_STREAM_LIBRARY_ID ??= "123456";
+process.env.BUNNY_STREAM_TOKEN_AUTH_KEY ??= "test-bunny-token-auth-key";
+process.env.QPAYPRO_WEBHOOK_SECRET ??= "test-qpaypro-webhook-secret";
+process.env.BRANDING_PATH ??= "tests/fixtures/branding.json";
