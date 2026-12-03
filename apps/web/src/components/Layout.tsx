@@ -17,7 +17,16 @@ export default function Layout({ brand, user, isAdmin, currentPage, onSignOut, c
 
   return (
     <div>
-      <a href="#contenido" className="skip-link">Saltar al contenido</a>
+      <a
+        href="#contenido"
+        className="skip-link"
+        onClick={(event) => {
+          event.preventDefault()
+          document.getElementById('contenido')?.focus()
+        }}
+      >
+        Saltar al contenido
+      </a>
       <header className="topbar">
         <a href="#/catalog" className="brand-link">
           <img className="brand-mark" src={logoSrc} alt="" width={32} height={32} />
