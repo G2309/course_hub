@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from 'react'
-import { ApiError, errorMessage, isValidEmail, signIn, signUp, type User } from '../api'
+import { ApiError, errorMessage, isValidEmail, safeImageUrl, signIn, signUp, type User } from '../api'
 import { useBrand } from '../brand'
 
 type Mode = 'sign-in' | 'sign-up'
 
 type LoginProps = {
   onAuthenticated: (user: User) => void
+  brandError?: string
+  sessionError?: string
+  onRetry?: () => void
 }
 
-export default function Login({ onAuthenticated }: LoginProps) {
+export default function Login({ onAuthenticated, brandError, sessionError, onRetry }: LoginProps) {
   const brand = useBrand()
   const [mode, setMode] = useState<Mode>('sign-in')
   const [name, setName] = useState('')
@@ -59,75 +62,116 @@ export default function Login({ onAuthenticated }: LoginProps) {
   }
 
   const heading = brand.name === '' ? 'Ingresa a tu cuenta' : `Ingresa a ${brand.name}`
+  const brandName = brand.name === '' ? 'Cursos' : brand.name
+  const tagline = brand.tagline === '' ? 'Aprende a tu ritmo y certifica lo que sabes.' : brand.tagline
+  const logoSrc = safeImageUrl(brand.logoUrl) || '/vitaris-mark.jpg'
+  const notices = [...new Set([brandError ?? '', sessionError ?? ''].filter((message) => message !== ''))]
 
   return (
-    <section className="form-grid">
-      <h1>{heading}</h1>
-      <div role="group" aria-label="Modo de acceso" className="tabs">
-        <button
-          type="button"
-          className={mode === 'sign-in' ? 'tab tab-active' : 'tab'}
-          aria-pressed={mode === 'sign-in'}
-          onClick={() => switchMode('sign-in')}
-        >
-          Iniciar sesión
-        </button>
-        <button
-          type="button"
-          className={mode === 'sign-up' ? 'tab tab-active' : 'tab'}
-          aria-pressed={mode === 'sign-up'}
-          onClick={() => switchMode('sign-up')}
-        >
-          Crear cuenta
-        </button>
-      </div>
-      <form noValidate onSubmit={handleSubmit}>
-        {mode === 'sign-up' && (
-          <div className="field">
-            <label htmlFor="login-name">Nombre completo</label>
-            <input
-              id="login-name"
-              name="name"
-              type="text"
-              autoComplete="name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-            />
+    <section className="auth-shell">
+      <aside className="auth-brand">
+        <div className="auth-brand-head">
+          <img className="auth-logo" src={logoSrc} alt="" width={48} height={48} />
+          <p className="auth-brand-name">{brandName}</p>
+        </div>
+        <p className="auth-tagline">{tagline}</p>
+        <div className="auth-bubbles" aria-hidden="true">
+          <span className="auth-bubble auth-bubble-one" />
+          <span className="auth-bubble auth-bubble-two" />
+          <span className="auth-bubble auth-bubble-three" />
+          <span className="auth-bubble auth-bubble-four" />
+          <span className="auth-bubble auth-bubble-five" />
+        </div>
+      </aside>
+      <div className="auth-panel">
+        <div className="auth-card">
+          <div className="auth-intro">
+            <p className="auth-eyebrow">Bienvenido</p>
+            <h1>{heading}</h1>
+            <p className="auth-subtitle">Continúa tus cursos, retoma lecciones y descarga tus certificados.</p>
           </div>
-        )}
-        <div className="field">
-          <label htmlFor="login-email">Correo electrónico</label>
-          <input
-            id="login-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            aria-invalid={error !== '' && !isValidEmail(email)}
-            required
-          />
+          {notices.length > 0 && (
+            <div className="auth-notice" role="alert">
+              {notices.map((message) => (
+                <p className="error-text" key={message}>{message}</p>
+              ))}
+              {onRetry !== undefined && (
+                <button type="button" className="btn btn-secondary" onClick={onRetry}>Reintentar</button>
+              )}
+            </div>
+          )}
+          <div role="group" aria-label="Modo de acceso" className="tabs">
+            <button
+              type="button"
+              className={mode === 'sign-in' ? 'tab tab-active' : 'tab'}
+              aria-pressed={mode === 'sign-in'}
+              onClick={() => switchMode('sign-in')}
+            >
+              Iniciar sesión
+            </button>
+            <button
+              type="button"
+              className={mode === 'sign-up' ? 'tab tab-active' : 'tab'}
+              aria-pressed={mode === 'sign-up'}
+              onClick={() => switchMode('sign-up')}
+            >
+              Crear cuenta
+            </button>
+          </div>
+          <form noValidate onSubmit={handleSubmit}>
+            {mode === 'sign-up' && (
+              <div className="field">
+                <label htmlFor="login-name">Nombre completo</label>
+                <input
+                  id="login-name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                />
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="login-email">Correo electrónico</label>
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                aria-invalid={error !== '' && !isValidEmail(email)}
+                required
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="login-password">Contraseña</label>
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                aria-describedby="login-password-help"
+                required
+              />
+              <small id="login-password-help">Usa al menos 8 caracteres</small>
+            </div>
+            {error !== '' && <p className="error-text" role="alert">{error}</p>}
+            <button type="submit" className="btn btn-primary" disabled={pending}>
+              {pending ? 'Enviando' : mode === 'sign-in' ? 'Entrar' : 'Crear cuenta'}
+            </button>
+          </form>
+          {isValidEmail(brand.supportEmail) && (
+            <p className="auth-support">
+              ¿Necesitas ayuda? <a href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a>
+            </p>
+          )}
         </div>
-        <div className="field">
-          <label htmlFor="login-password">Contraseña</label>
-          <input
-            id="login-password"
-            name="password"
-            type="password"
-            autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            aria-describedby="login-password-help"
-            required
-          />
-          <small id="login-password-help">Usa al menos 8 caracteres</small>
-        </div>
-        {error !== '' && <p className="error-text" role="alert">{error}</p>}
-        <button type="submit" className="btn btn-primary" disabled={pending}>
-          {pending ? 'Enviando' : mode === 'sign-in' ? 'Entrar' : 'Crear cuenta'}
-        </button>
-      </form>
+      </div>
     </section>
   )
 }

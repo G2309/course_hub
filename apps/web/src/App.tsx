@@ -61,6 +61,8 @@ function parseRoute(hash: string): Route {
 export default function App() {
   const [brand, setBrand] = useState<Brand>(emptyBrand)
   const [brandError, setBrandError] = useState('')
+  const [brandReady, setBrandReady] = useState(false)
+  const [brandAttempt, setBrandAttempt] = useState(0)
   const [user, setUser] = useState<User | null>(null)
   const [sessionReady, setSessionReady] = useState(false)
   const [sessionError, setSessionError] = useState('')
@@ -75,6 +77,8 @@ export default function App() {
 
   useEffect(() => {
     let active = true
+    setBrandReady(false)
+    setBrandError('')
     getBrand()
       .then((value) => {
         if (!active) return
@@ -84,10 +88,13 @@ export default function App() {
       .catch((cause: unknown) => {
         if (active) setBrandError(errorMessage(cause))
       })
+      .finally(() => {
+        if (active) setBrandReady(true)
+      })
     return () => {
       active = false
     }
-  }, [])
+  }, [brandAttempt])
 
   useEffect(() => {
     let active = true
@@ -139,8 +146,20 @@ export default function App() {
   const isAdmin = user !== null && (user.role === 'admin' || user.role === 'owner')
 
   function renderPage(): ReactNode {
-    if (!sessionReady) return <p>Cargando</p>
-    if (user === null) return <Login onAuthenticated={handleAuthenticated} />
+    if (!sessionReady || !brandReady) return <p>Cargando</p>
+    if (user === null) {
+      return (
+        <Login
+          onAuthenticated={handleAuthenticated}
+          brandError={brandError}
+          sessionError={sessionError}
+          onRetry={() => {
+            setSessionAttempt(sessionAttempt + 1)
+            setBrandAttempt(brandAttempt + 1)
+          }}
+        />
+      )
+    }
     switch (route.page) {
       case 'catalog':
         return <Catalog />
@@ -176,8 +195,8 @@ export default function App() {
   return (
     <BrandContext.Provider value={brand}>
       <Layout brand={brand} user={user} isAdmin={isAdmin} currentPage={route.page} onSignOut={handleSignOut}>
-        {brandError !== '' && <p role="alert">{brandError}</p>}
-        {sessionError !== '' && (
+        {user !== null && brandError !== '' && <p role="alert">{brandError}</p>}
+        {user !== null && sessionError !== '' && (
           <div role="alert">
             <p>{sessionError}</p>
             <button type="button" onClick={() => setSessionAttempt(sessionAttempt + 1)}>Reintentar</button>

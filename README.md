@@ -21,7 +21,7 @@ pnpm test
 
 ## Ver la aplicación en local
 
-La forma más rápida es con contenedores. Incluye PostgreSQL, migraciones, API y web.
+La forma más rápida es con contenedores. Incluye PostgreSQL, migraciones, datos de prueba, API y web.
 
 ```bash
 cp .env.example .env
@@ -41,6 +41,7 @@ Con PostgreSQL en `localhost:5432`, exporta las variables y levanta los dos proc
 pnpm install
 set -a && . ./.env && set +a
 pnpm migrate
+pnpm seed
 pnpm dev
 ```
 
@@ -51,6 +52,20 @@ pnpm --filter course-hub-web dev
 ```
 
 Abre `http://localhost:5173`. Vite envía `/api` al puerto 3000.
+
+## Datos de prueba
+
+El entorno local se puebla solo. `docker compose up --build` corre el servicio `seed` después de las migraciones y deja 6 cursos, 12 lecciones y 14 preguntas de ejemplo de seguridad y salud ocupacional. Sin contenedores, corre `pnpm seed` después de `pnpm migrate`.
+
+`db/seed.sql` usa identificadores fijos y `ON CONFLICT DO NOTHING`, así que es idempotente y no borra lo que ya exista. Solo se ejecuta en local, nunca en Railway ni en Cloudflare Pages.
+
+Todavía no hay usuarios precargados. Crea una cuenta desde la pantalla de ingreso con una contraseña de al menos 8 caracteres y el volumen `pgdata` la conserva entre reinicios. Para ver el panel de administración, promueve ese correo:
+
+```bash
+docker compose exec -T db psql -U course_hub -d course_hub -c "UPDATE auth.\"user\" SET role = 'admin' WHERE email = 'tu-correo@ejemplo.com';"
+```
+
+Los videos de las lecciones son demostrativos y apuntan a Bunny Stream, así que hasta conectar credenciales reales el reproductor muestra el aviso de video no disponible.
 
 ## Verificaciones
 

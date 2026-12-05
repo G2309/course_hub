@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { apiUrl, safeImageUrl } from "../apps/web/src/api.js";
+import { apiUrl, isValidEmail, safeImageUrl } from "../apps/web/src/api.js";
 
 describe("apiUrl", () => {
   afterEach(() => {
@@ -82,5 +82,35 @@ describe("safeImageUrl", () => {
   it("rechaza userinfo en la URL", () => {
     expect(safeImageUrl("https://user:pass@cdn.example.com/logo.png")).toBe("");
     expect(safeImageUrl("https://user@cdn.example.com/logo.png")).toBe("");
+  });
+});
+
+describe("isValidEmail", () => {
+  it("acepta correos con formato normal", () => {
+    expect(isValidEmail("persona@vitaris.com")).toBe(true);
+    expect(isValidEmail("nombre.apellido@empresa.com.gt")).toBe(true);
+  });
+
+  it("ignora espacios y saltos alrededor", () => {
+    expect(isValidEmail("  persona@vitaris.com  ")).toBe(true);
+    expect(isValidEmail("\npersona@vitaris.com\n")).toBe(true);
+  });
+
+  it("rechaza valores vacíos o sin arroba", () => {
+    expect(isValidEmail("")).toBe(false);
+    expect(isValidEmail("   ")).toBe(false);
+    expect(isValidEmail("sin-arroba")).toBe(false);
+  });
+
+  it("rechaza partes incompletas y dominios sin punto", () => {
+    expect(isValidEmail("@vitaris.com")).toBe(false);
+    expect(isValidEmail("persona@")).toBe(false);
+    expect(isValidEmail("persona@vitaris")).toBe(false);
+  });
+
+  it("rechaza arrobas repetidas y espacios internos", () => {
+    expect(isValidEmail("persona@@vitaris.com")).toBe(false);
+    expect(isValidEmail("per sona@vitaris.com")).toBe(false);
+    expect(isValidEmail("persona@vitar is.com")).toBe(false);
   });
 });

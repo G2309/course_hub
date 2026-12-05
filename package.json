@@ -13,6 +13,7 @@
     "test": "vitest run",
     "typecheck": "pnpm -r --if-present typecheck",
     "migrate": "pnpm --filter @course-hub/api migrate",
+    "seed": "pnpm --filter @course-hub/api seed",
     "start": "pnpm --filter @course-hub/api start"
   },
   "devDependencies": {
