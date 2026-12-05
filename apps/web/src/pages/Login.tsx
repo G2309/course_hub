@@ -4,6 +4,27 @@ import { useBrand } from '../brand'
 
 type Mode = 'sign-in' | 'sign-up'
 
+const BUBBLE_CLASSES = ['auth-bubble-one', 'auth-bubble-two', 'auth-bubble-three', 'auth-bubble-four', 'auth-bubble-five']
+
+const BUBBLE_ZONES = [
+  [8, 24, 6, 24],
+  [6, 22, 54, 78],
+  [34, 48, 10, 26],
+  [44, 60, 46, 76],
+  [62, 78, 28, 58],
+] as const
+
+function randomPercent(min: number, max: number): string {
+  return `${Math.round(min + Math.random() * (max - min))}%`
+}
+
+function randomBubblePositions() {
+  return BUBBLE_ZONES.map(([topMin, topMax, leftMin, leftMax]) => ({
+    top: randomPercent(topMin, topMax),
+    left: randomPercent(leftMin, leftMax),
+  }))
+}
+
 type LoginProps = {
   onAuthenticated: (user: User) => void
   brandError?: string
@@ -13,6 +34,7 @@ type LoginProps = {
 
 export default function Login({ onAuthenticated, brandError, sessionError, onRetry }: LoginProps) {
   const brand = useBrand()
+  const [bubblePositions] = useState(() => randomBubblePositions())
   const [mode, setMode] = useState<Mode>('sign-in')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -63,7 +85,6 @@ export default function Login({ onAuthenticated, brandError, sessionError, onRet
 
   const heading = brand.name === '' ? 'Ingresa a tu cuenta' : `Ingresa a ${brand.name}`
   const brandName = brand.name === '' ? 'Cursos' : brand.name
-  const tagline = brand.tagline === '' ? 'Aprende a tu ritmo y certifica lo que sabes.' : brand.tagline
   const logoSrc = safeImageUrl(brand.logoUrl) || '/vitaris-mark.jpg'
   const notices = [...new Set([brandError ?? '', sessionError ?? ''].filter((message) => message !== ''))]
 
@@ -74,13 +95,14 @@ export default function Login({ onAuthenticated, brandError, sessionError, onRet
           <img className="auth-logo" src={logoSrc} alt="" width={48} height={48} />
           <p className="auth-brand-name">{brandName}</p>
         </div>
-        <p className="auth-tagline">{tagline}</p>
         <div className="auth-bubbles" aria-hidden="true">
-          <span className="auth-bubble auth-bubble-one" />
-          <span className="auth-bubble auth-bubble-two" />
-          <span className="auth-bubble auth-bubble-three" />
-          <span className="auth-bubble auth-bubble-four" />
-          <span className="auth-bubble auth-bubble-five" />
+          {BUBBLE_CLASSES.map((className, index) => (
+            <span
+              key={className}
+              className={`auth-bubble ${className}`}
+              style={bubblePositions[index]}
+            />
+          ))}
         </div>
       </aside>
       <div className="auth-panel">

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { errorMessage, listCourses, type Course } from '../api'
-import { useBrand } from '../brand'
 
 function formatPrice(priceCents: number, currency: string): string {
   if (priceCents === 0) return 'Gratis'
@@ -12,7 +11,6 @@ function formatPrice(priceCents: number, currency: string): string {
 }
 
 export default function Catalog() {
-  const brand = useBrand()
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -39,8 +37,7 @@ export default function Catalog() {
 
   return (
     <section>
-      <h1>{brand.name === '' ? 'Catálogo de cursos' : `Cursos de ${brand.name}`}</h1>
-      <p>Elige un curso para ver su contenido.</p>
+      <h1>Cursos</h1>
       {loading && <p className="muted">Cargando cursos</p>}
       {error !== '' && (
         <div role="alert">
@@ -57,7 +54,7 @@ export default function Catalog() {
                 <h2>
                   <a href={`#/courses/${encodeURIComponent(course.id)}`}>{course.title}</a>
                 </h2>
-                {course.description !== '' && <p className="muted">{course.description}</p>}
+                {course.description !== '' && <p className="muted card-description">{course.description}</p>}
                 <p>{formatPrice(course.priceCents, course.currency)}</p>
               </article>
             </li>
