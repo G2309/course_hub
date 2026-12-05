@@ -46,6 +46,7 @@ const sharedSchemas = [
       "certificateIssuer",
       "primaryColor",
       "secondaryColor",
+      "accentColor",
     ],
     additionalProperties: false,
     properties: {
@@ -57,6 +58,7 @@ const sharedSchemas = [
       certificateIssuer: { type: "string" },
       primaryColor: { type: "string" },
       secondaryColor: { type: "string" },
+      accentColor: { type: "string" },
     },
   },
   {

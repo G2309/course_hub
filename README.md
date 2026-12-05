@@ -67,6 +67,18 @@ docker compose exec -T db psql -U course_hub -d course_hub -c "UPDATE auth.\"use
 
 Los videos de las lecciones son demostrativos y apuntan a Bunny Stream, así que hasta conectar credenciales reales el reproductor muestra el aviso de video no disponible.
 
+## Videos
+
+Los videos se alojan en Bunny Stream. Este repositorio NO tiene un endpoint para subirlos. `GET /api/lessons/:id/video` solo firma la URL de reproducción con `BUNNY_STREAM_TOKEN_AUTH_KEY` y exige sesión e inscripción activa.
+
+El flujo actual para publicar un video:
+
+1. Sube el archivo al panel de Bunny Stream o a su API y copia el GUID del video.
+2. En el panel de administración crea la lección y pega ese GUID en «Identificador del video en Bunny».
+3. La API guarda `bunny_video_id` y genera la URL firmada al reproducir la lección.
+
+Para subir desde la propia aplicación haría falta un endpoint nuevo que cree el objeto de video en Bunny y reciba el archivo, con una clave de administración de Bunny en variable de entorno, nunca en el repositorio, validación de tipo y tamaño, y control de acceso de administrador. No está implementado todavía y se añadiría como una tarea aparte.
+
 ## Verificaciones
 
 ```bash

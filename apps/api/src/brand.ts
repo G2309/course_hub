@@ -10,6 +10,7 @@ export interface Branding {
   certificateIssuer: string;
   primaryColor: string;
   secondaryColor: string;
+  accentColor?: string;
 }
 
 const brandingKeys: readonly (keyof Branding)[] = [
@@ -21,6 +22,7 @@ const brandingKeys: readonly (keyof Branding)[] = [
   "certificateIssuer",
   "primaryColor",
   "secondaryColor",
+  "accentColor",
 ];
 
 function isNotFound(error: unknown): boolean {
@@ -44,7 +46,8 @@ function parseBranding(raw: string): Branding {
   for (const key of brandingKeys) {
     const value = record[key];
     const text = typeof value === "string" ? value : "";
-    result[key] = key === "primaryColor" || key === "secondaryColor" ? (hexColor.test(text) ? text : "") : text;
+    const isColor = key === "primaryColor" || key === "secondaryColor" || key === "accentColor";
+    result[key] = isColor ? (hexColor.test(text) ? text : "") : text;
   }
   return result;
 }

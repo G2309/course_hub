@@ -155,6 +155,7 @@ describe("GET /api/brand", () => {
       certificateIssuer: "Academia Test",
       primaryColor: "#123456",
       secondaryColor: "#abcdef",
+      accentColor: "",
     });
   });
 });

@@ -16,6 +16,7 @@ export type Course = {
   currency: string
   published: boolean
   createdAt: string
+  thumbnailUrl?: string
 }
 
 export type Lesson = {
@@ -257,7 +258,8 @@ function normalizeCourse(value: unknown): Course | null {
     priceCents: Math.round(asNumber(record.priceCents)),
     currency: asString(record.currency, 'USD'),
     published: record.published === true,
-    createdAt: asString(record.createdAt)
+    createdAt: asString(record.createdAt),
+    thumbnailUrl: asString(record.thumbnailUrl)
   }
 }
 
@@ -318,7 +320,8 @@ export async function getBrand(): Promise<Brand> {
     certificateTitle: asString(source.certificateTitle),
     certificateIssuer: asString(source.certificateIssuer),
     primaryColor: asString(source.primaryColor),
-    secondaryColor: asString(source.secondaryColor)
+    secondaryColor: asString(source.secondaryColor),
+    accentColor: asString(source.accentColor)
   }
 }
 

@@ -25,6 +25,7 @@ describe("readBranding", () => {
         certificateIssuer: "Academia",
         primaryColor: "#112233",
         secondaryColor: "#445566",
+        accentColor: "#778899",
       }),
     );
 
@@ -37,6 +38,7 @@ describe("readBranding", () => {
       certificateIssuer: "Academia",
       primaryColor: "#112233",
       secondaryColor: "#445566",
+      accentColor: "#778899",
     });
   });
 
@@ -54,6 +56,7 @@ describe("readBranding", () => {
       certificateIssuer: "",
       primaryColor: "",
       secondaryColor: "",
+      accentColor: "",
     });
   });
 
@@ -69,6 +72,19 @@ describe("readBranding", () => {
     const result = await readBranding();
     expect(result.primaryColor).toBe("");
     expect(result.secondaryColor).toBe("#445566");
+  });
+
+  it("drops an invalid accent color instead of passing it to css", async () => {
+    fsMock.readFile.mockResolvedValue(
+      JSON.stringify({ name: "Academia", accentColor: "url(https://example.com/tracker.png)" }),
+    );
+    expect((await readBranding()).accentColor).toBe("");
+
+    fsMock.readFile.mockResolvedValue(JSON.stringify({ name: "Academia", accentColor: "javascript:alert(1)" }));
+    expect((await readBranding()).accentColor).toBe("");
+
+    fsMock.readFile.mockResolvedValue(JSON.stringify({ name: "Academia", accentColor: "#2CA56" }));
+    expect((await readBranding()).accentColor).toBe("");
   });
 
   it("falls back to the example file when the configured file is missing", async () => {

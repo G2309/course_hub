@@ -6,5 +6,6 @@
   "certificateTitle": "Certificado de finalización",
   "certificateIssuer": "Vitaris",
   "primaryColor": "#0B345A",
-  "secondaryColor": "#17A59C"
+  "secondaryColor": "#17A59C",
+  "accentColor": "#2CA563"
 }
