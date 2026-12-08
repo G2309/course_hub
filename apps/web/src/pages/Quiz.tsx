@@ -125,25 +125,36 @@ export default function QuizPage({ courseId, lessonId }: QuizPageProps) {
             {pending ? 'Enviando' : 'Enviar respuestas'}
           </button>
         </form>
+      ) : result.passed ? (
+        <section aria-live="polite" className="quiz-result">
+          <h2 className="success-text">Aprobaste el cuestionario</h2>
+          <p>Tu resultado fue {result.percent}% y tu progreso quedó guardado.</p>
+          <p><a className="btn btn-primary" href={`#/courses/${encodeURIComponent(courseId)}`}>Volver al curso</a></p>
+          <p><a href={lessonLink}>Volver a la lección</a></p>
+          <button type="button" className="btn btn-secondary" onClick={restart}>Intentar de nuevo</button>
+        </section>
       ) : (
-        <section aria-live="polite">
-          <h2 className={result.passed ? 'success-text' : 'error-text'}>
-            {result.passed ? 'Aprobaste el cuestionario' : 'Todavía no apruebas'}
-          </h2>
-          <p>Resultado: {result.percent}%</p>
-          {result.hints.length > 0 && (
-            <>
-              <h3>Pistas para mejorar</h3>
+        <section aria-live="polite" className="quiz-result">
+          <h2 className="error-text">Todavía no apruebas</h2>
+          <p>
+            Tu resultado fue {result.percent}%. Necesitas al menos 80% para aprobar y avanzar a la siguiente lección.
+          </p>
+          <div className="hint-panel">
+            <h3>Pistas para aprobar</h3>
+            <p>
+              Repasa estos puntos y vuelve a ver el video de la lección antes de intentarlo de nuevo.
+            </p>
+            {result.hints.length > 0 ? (
               <ul className="hint-list">
                 {result.hints.map((hint, index) => <li key={index}>{hint}</li>)}
               </ul>
-            </>
-          )}
-          {result.passed && (
-            <p><a href={`#/courses/${encodeURIComponent(courseId)}/certificate`}>Ver certificado</a></p>
-          )}
+            ) : (
+              <p>Revisa con calma el contenido del video y las opciones de cada pregunta.</p>
+            )}
+          </div>
+          <p className="muted">No puedes avanzar mientras no apruebes este cuestionario.</p>
+          <button type="button" className="btn btn-primary" onClick={restart}>Intentar de nuevo</button>
           <p><a href={lessonLink}>Volver a la lección</a></p>
-          <button type="button" className="btn btn-secondary" onClick={restart}>Intentar de nuevo</button>
         </section>
       )}
     </section>

@@ -39,6 +39,7 @@ import { config } from "../apps/api/src/config.js";
 
 const courseId = "11111111-1111-1111-1111-111111111111";
 const lessonId = "22222222-2222-2222-2222-222222222222";
+const previousLessonId = "99999999-9999-9999-9999-999999999999";
 const questionId1 = "33333333-3333-3333-3333-333333333333";
 const questionId2 = "44444444-4444-4444-4444-444444444444";
 const questionId3 = "55555555-5555-5555-5555-555555555555";
@@ -62,6 +63,12 @@ function asUser(role?: string): void {
 
 function asEnrolled(): void {
   state.query.mockResolvedValueOnce([{ active: true }]);
+}
+
+function asUnlocked(
+  rows: { id: string; completed: boolean }[] = [{ id: lessonId, completed: false }],
+): void {
+  state.query.mockResolvedValueOnce(rows);
 }
 
 function sign(raw: string): string {
@@ -228,6 +235,7 @@ describe("GET /api/quizzes/:lessonId", () => {
   it("never exposes correct_option_id", async () => {
     asUser();
     asEnrolled();
+    asUnlocked();
     state.query.mockResolvedValueOnce([
       {
         id: questionId1,
@@ -264,6 +272,7 @@ describe("GET /api/quizzes/:lessonId", () => {
   it("drops malformed options and handles a non-array options value", async () => {
     asUser();
     asEnrolled();
+    asUnlocked();
     state.query.mockResolvedValueOnce([
       {
         id: questionId1,
@@ -292,6 +301,7 @@ describe("GET /api/quizzes/:lessonId", () => {
   it("returns an empty question list for a lesson without questions", async () => {
     asUser();
     asEnrolled();
+    asUnlocked();
 
     const response = await app.inject({ method: "GET", url: `/api/quizzes/${lessonId}` });
 
@@ -333,6 +343,7 @@ describe("POST /api/quizzes/:lessonId/submit", () => {
   it("scores 100 percent when every answer is correct", async () => {
     asUser();
     asEnrolled();
+    asUnlocked();
     state.query
       .mockResolvedValueOnce([
         { id: questionId1, prompt: "P1", correct_option_id: "a" },
@@ -367,6 +378,7 @@ describe("POST /api/quizzes/:lessonId/submit", () => {
   it("scores partial answers and flags the unanswered questions as hints", async () => {
     asUser();
     asEnrolled();
+    asUnlocked();
     state.query
       .mockResolvedValueOnce([
         { id: questionId1, prompt: "P1", correct_option_id: "a" },
@@ -400,6 +412,7 @@ describe("POST /api/quizzes/:lessonId/submit", () => {
   it("does not inflate the score with repeated answers", async () => {
     asUser();
     asEnrolled();
+    asUnlocked();
     state.query
       .mockResolvedValueOnce([
         { id: questionId1, prompt: "P1", correct_option_id: "a" },
@@ -432,6 +445,7 @@ describe("POST /api/quizzes/:lessonId/submit", () => {
   it("treats the pass threshold as 80 percent", async () => {
     asUser();
     asEnrolled();
+    asUnlocked();
     const rows = [questionId1, questionId2, questionId3, questionId4, questionId5].map((id) => ({
       id,
       prompt: `Pregunta ${id}`,
@@ -453,6 +467,7 @@ describe("POST /api/quizzes/:lessonId/submit", () => {
   it("handles a lesson without questions", async () => {
     asUser();
     asEnrolled();
+    asUnlocked();
     state.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
 
     const response = await app.inject({
@@ -468,6 +483,24 @@ describe("POST /api/quizzes/:lessonId/submit", () => {
       passed: false,
       hints: [],
     });
+  });
+
+  it("rejects submitting a quiz for a locked lesson", async () => {
+    asUser();
+    asEnrolled();
+    asUnlocked([
+      { id: previousLessonId, completed: false },
+      { id: lessonId, completed: false },
+    ]);
+
+    const response = await app.inject({
+      method: "POST",
+      url,
+      payload: { answers: [{ questionId: questionId1, optionId: "a" }] },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ error: "Lección bloqueada" });
   });
 });
 
@@ -704,6 +737,46 @@ describe("POST /api/admin/companies/:id/enroll", () => {
   });
 });
 
+describe("GET /api/courses/:id/lessons", () => {
+  const url = `/api/courses/${courseId}/lessons`;
+
+  it("devuelve las lecciones ordenadas con su bandera de cuestionario", async () => {
+    asUser();
+    asEnrolled();
+    state.query.mockResolvedValueOnce([
+      { id: lessonId, title: "Primera lección", sort_order: 1, duration_seconds: 600, has_quiz: true },
+    ]);
+
+    const response = await app.inject({ method: "GET", url });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      lessons: [{ id: lessonId, title: "Primera lección", position: 1, durationSeconds: 600, hasQuiz: true }],
+    });
+  });
+
+  it("exige sesión iniciada", async () => {
+    const response = await app.inject({ method: "GET", url });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it("exige inscripción activa en el curso", async () => {
+    asUser();
+    state.query.mockResolvedValueOnce([]);
+
+    const response = await app.inject({ method: "GET", url });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ error: "Enrollment required" });
+  });
+
+  it("rechaza un identificador que no es uuid", async () => {
+    asUser();
+    const response = await app.inject({ method: "GET", url: "/api/courses/no-es-uuid/lessons" });
+    expect(response.statusCode).toBe(400);
+  });
+});
+
 describe("GET /api/lessons/:id/video", () => {
   const url = `/api/lessons/${lessonId}/video`;
 
@@ -721,6 +794,7 @@ describe("GET /api/lessons/:id/video", () => {
   it("returns a signed video for an enrolled user", async () => {
     asUser();
     state.query.mockResolvedValueOnce([{ bunny_video_id: "video-abc" }]);
+    asUnlocked();
 
     const response = await app.inject({ method: "GET", url });
 
@@ -744,6 +818,52 @@ describe("GET /api/lessons/:id/video", () => {
 
     state.query.mockResolvedValueOnce([{ bunny_video_id: null }]);
     expect((await app.inject({ method: "GET", url })).statusCode).toBe(404);
+  });
+});
+
+describe("POST /api/lessons/:id/complete", () => {
+  const url = `/api/lessons/${lessonId}/complete`;
+
+  it("completes a lesson without questions", async () => {
+    asUser();
+    asEnrolled();
+    asUnlocked();
+    state.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+
+    const response = await app.inject({ method: "POST", url, payload: {} });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ lessonId, completed: true });
+    expect(state.query).toHaveBeenLastCalledWith(
+      expect.stringContaining("INSERT INTO app.lesson_progress"),
+      [userId, lessonId],
+    );
+  });
+
+  it("rejects completing a lesson with a quiz", async () => {
+    asUser();
+    asEnrolled();
+    asUnlocked();
+    state.query.mockResolvedValueOnce([{ one: 1 }]);
+
+    const response = await app.inject({ method: "POST", url, payload: {} });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ error: "Esta lección tiene cuestionario" });
+  });
+
+  it("rejects completing a locked lesson", async () => {
+    asUser();
+    asEnrolled();
+    asUnlocked([
+      { id: previousLessonId, completed: false },
+      { id: lessonId, completed: false },
+    ]);
+
+    const response = await app.inject({ method: "POST", url, payload: {} });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ error: "Lección bloqueada" });
   });
 });
 

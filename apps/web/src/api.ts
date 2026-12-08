@@ -29,6 +29,21 @@ export type Lesson = {
   createdAt: string
 }
 
+export type CourseLesson = {
+  id: string
+  title: string
+  position: number
+  durationSeconds: number
+  hasQuiz: boolean
+}
+
+export type ProgressItem = {
+  lessonId: string
+  completed: boolean
+  score: number
+  updatedAt: string
+}
+
 export type QuestionOption = {
   id: string
   label: string
@@ -278,6 +293,31 @@ function normalizeLesson(value: unknown): Lesson | null {
   }
 }
 
+function normalizeCourseLesson(value: unknown): CourseLesson | null {
+  const record = asRecord(value)
+  const id = asId(record.id)
+  if (id === '') return null
+  return {
+    id,
+    title: asString(record.title, 'Lección'),
+    position: Math.round(asNumber(record.position)),
+    durationSeconds: Math.round(asNumber(record.durationSeconds)),
+    hasQuiz: record.hasQuiz === true
+  }
+}
+
+function normalizeProgressItem(value: unknown): ProgressItem | null {
+  const record = asRecord(value)
+  const lessonId = asId(record.lessonId)
+  if (lessonId === '') return null
+  return {
+    lessonId,
+    completed: record.completed === true,
+    score: Math.round(asNumber(record.score)),
+    updatedAt: asString(record.updatedAt)
+  }
+}
+
 function normalizeOption(value: unknown): QuestionOption | null {
   const record = asRecord(value)
   const id = asId(record.id)
@@ -368,11 +408,29 @@ export async function getCourse(courseId: string): Promise<Course> {
   return course
 }
 
+export async function getCourseLessons(courseId: string): Promise<CourseLesson[]> {
+  const data = await request(`/courses/${encodeURIComponent(courseId)}/lessons`)
+  return pickList(data, ['lessons'])
+    .map(normalizeCourseLesson)
+    .filter((lesson): lesson is CourseLesson => lesson !== null)
+}
+
+export async function getProgress(): Promise<ProgressItem[]> {
+  const data = await request('/progress')
+  return pickList(data, ['items'])
+    .map(normalizeProgressItem)
+    .filter((item): item is ProgressItem => item !== null)
+}
+
 export async function getPlayback(lessonId: string): Promise<Playback> {
   const record = asRecord(await request(`/lessons/${encodeURIComponent(lessonId)}/video`))
   const src = asString(record.src).trim()
   if (src === '') throw new ApiError('El video no está disponible', 404)
   return { url: safeUrl(src) }
+}
+
+export async function completeLesson(lessonId: string): Promise<void> {
+  await request(`/lessons/${encodeURIComponent(lessonId)}/complete`, { method: 'POST', body: {} })
 }
 
 export async function getQuiz(lessonId: string): Promise<Quiz> {

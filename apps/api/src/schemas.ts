@@ -87,6 +87,28 @@ const sharedSchemas = [
     },
   },
   {
+    $id: "courseLesson",
+    type: "object",
+    required: ["id", "title", "position", "durationSeconds", "hasQuiz"],
+    additionalProperties: false,
+    properties: {
+      id: uuid,
+      title: { type: "string" },
+      position: { type: "integer" },
+      durationSeconds: { type: "integer" },
+      hasQuiz: { type: "boolean" },
+    },
+  },
+  {
+    $id: "courseLessonList",
+    type: "object",
+    required: ["lessons"],
+    additionalProperties: false,
+    properties: {
+      lessons: { type: "array", items: { $ref: "courseLesson#" } },
+    },
+  },
+  {
     $id: "video",
     type: "object",
     required: ["videoId", "src", "token", "expires"],
@@ -159,6 +181,16 @@ const sharedSchemas = [
       percent: { type: "integer" },
       passed: { type: "boolean" },
       hints: { type: "array", items: { type: "string" } },
+    },
+  },
+  {
+    $id: "lessonComplete",
+    type: "object",
+    required: ["lessonId", "completed"],
+    additionalProperties: false,
+    properties: {
+      lessonId: uuid,
+      completed: { type: "boolean" },
     },
   },
   {

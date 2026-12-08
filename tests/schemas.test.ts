@@ -59,6 +59,7 @@ describe("registerSchemas", () => {
       "quiz",
       "quizSubmitBody",
       "quizResult",
+      "lessonComplete",
       "progressList",
       "adminCourseBody",
       "adminLessonBody",

@@ -41,4 +41,10 @@ INSERT INTO app.questions (id, lesson_id, prompt, options, correct_option_id, so
   ('c1000000-0000-4000-8000-000000000014', 'b1000000-0000-4000-8000-000000000012', 'Ante un derrame químico, ¿qué corresponde hacer?', '[{"id":"o1","label":"Aislar el área, usar EPP y seguir la ficha de seguridad"},{"id":"o2","label":"Limpiar de inmediato sin protección"},{"id":"o3","label":"Diluir con agua sin consultar nada"}]'::jsonb, 'o1', 1)
 ON CONFLICT DO NOTHING;
 
+INSERT INTO app.enrollments (user_id, course_id, status)
+SELECT u.id, c.id, 'active'
+FROM auth."user" u CROSS JOIN app.courses c
+WHERE c.published = true
+ON CONFLICT (user_id, course_id) DO NOTHING;
+
 COMMIT;

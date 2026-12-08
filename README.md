@@ -57,7 +57,7 @@ Abre `http://localhost:5173`. Vite envía `/api` al puerto 3000.
 
 El entorno local se puebla solo. `docker compose up --build` corre el servicio `seed` después de las migraciones y deja 6 cursos, 12 lecciones y 14 preguntas de ejemplo de seguridad y salud ocupacional. Sin contenedores, corre `pnpm seed` después de `pnpm migrate`.
 
-`db/seed.sql` usa identificadores fijos y `ON CONFLICT DO NOTHING`, así que es idempotente y no borra lo que ya exista. Solo se ejecuta en local, nunca en Railway ni en Cloudflare Pages.
+`db/seed.sql` usa identificadores fijos y `ON CONFLICT DO NOTHING`, así que es idempotente y no borra lo que ya exista. Solo se ejecuta en local, nunca en Railway ni en Cloudflare Pages. También inscribe a todas las cuentas existentes en los cursos de prueba. Si creas una cuenta nueva después de levantar el stack, vuelve a correr `docker compose up -d` o `pnpm seed` para inscribirla.
 
 Todavía no hay usuarios precargados. Crea una cuenta desde la pantalla de ingreso con una contraseña de al menos 8 caracteres y el volumen `pgdata` la conserva entre reinicios. Para ver el panel de administración, promueve ese correo:
 
@@ -66,6 +66,8 @@ docker compose exec -T db psql -U course_hub -d course_hub -c "UPDATE auth.\"use
 ```
 
 Los videos de las lecciones son demostrativos y apuntan a Bunny Stream, así que hasta conectar credenciales reales el reproductor muestra el aviso de video no disponible.
+
+Una lección sin cuestionario se completa con el botón «Marcar lección como completada» y así desbloquea la siguiente.
 
 ## Videos
 

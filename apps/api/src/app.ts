@@ -245,6 +245,20 @@ async function requireEnrollment(userId: string, lessonId: string): Promise<void
   }
 }
 
+async function assertLessonUnlocked(userId: string, lessonId: string): Promise<void> {
+  const lessons = await query<{ id: string; completed: boolean }>(
+    "SELECT l.id, COALESCE(p.completed, false) AS completed FROM app.lessons l LEFT JOIN app.lesson_progress p ON p.lesson_id = l.id AND p.user_id = $2 WHERE l.course_id = (SELECT course_id FROM app.lessons WHERE id = $1) ORDER BY l.sort_order, l.created_at",
+    [lessonId, userId],
+  );
+  const index = lessons.findIndex((lesson) => lesson.id === lessonId);
+  if (index === -1) {
+    throw httpError(404, "Lesson not found");
+  }
+  if (lessons.slice(0, index).some((lesson) => lesson.completed === false)) {
+    throw httpError(403, "Lección bloqueada");
+  }
+}
+
 function isoDate(value: Date): string {
   return value instanceof Date ? value.toISOString() : String(value);
 }
@@ -448,6 +462,46 @@ export async function buildApp(): Promise<FastifyInstance> {
   );
 
   app.get(
+    "/api/courses/:id/lessons",
+    {
+      schema: {
+        params: { $ref: "idParam#" },
+        response: { 200: { $ref: "courseLessonList#" }, ...errorResponses },
+      },
+    },
+    async (request) => {
+      const userId = await requireUser(request);
+      const { id } = request.params as { id: string };
+      const enrolled = await query<{ active: boolean }>(
+        "SELECT 1 AS active FROM app.enrollments WHERE course_id = $1 AND user_id = $2 AND status = 'active'",
+        [id, userId],
+      );
+      if (enrolled.length === 0) {
+        throw httpError(403, "Enrollment required");
+      }
+      const rows = await query<{
+        id: string;
+        title: string;
+        sort_order: number;
+        duration_seconds: number;
+        has_quiz: boolean;
+      }>(
+        "SELECT l.id, l.title, l.sort_order, l.duration_seconds, EXISTS (SELECT 1 FROM app.questions q WHERE q.lesson_id = l.id) AS has_quiz FROM app.lessons l INNER JOIN app.courses c ON c.id = l.course_id AND c.published = true WHERE l.course_id = $1 ORDER BY l.sort_order, l.created_at",
+        [id],
+      );
+      return {
+        lessons: rows.map((row) => ({
+          id: row.id,
+          title: row.title,
+          position: row.sort_order,
+          durationSeconds: row.duration_seconds,
+          hasQuiz: row.has_quiz,
+        })),
+      };
+    },
+  );
+
+  app.get(
     "/api/lessons/:id/video",
     {
       schema: {
@@ -467,7 +521,37 @@ export async function buildApp(): Promise<FastifyInstance> {
       if (!videoId) {
         throw httpError(404, "Lesson not found");
       }
+      await assertLessonUnlocked(userId, id);
       return signVideo(videoId);
+    },
+  );
+
+  app.post(
+    "/api/lessons/:id/complete",
+    {
+      schema: {
+        params: { $ref: "idParam#" },
+        response: { 200: { $ref: "lessonComplete#" }, ...errorResponses },
+      },
+    },
+    async (request) => {
+      const userId = await requireUser(request);
+      const { id } = request.params as { id: string };
+      assertUuid(id);
+      await requireEnrollment(userId, id);
+      await assertLessonUnlocked(userId, id);
+      const questions = await query<{ one: number }>(
+        "SELECT 1 FROM app.questions WHERE lesson_id = $1",
+        [id],
+      );
+      if (questions.length > 0) {
+        throw httpError(403, "Esta lección tiene cuestionario");
+      }
+      await query(
+        "INSERT INTO app.lesson_progress (user_id, lesson_id, completed, score, updated_at) VALUES ($1,$2,true,100,now()) ON CONFLICT (user_id, lesson_id) DO UPDATE SET completed = true, score = GREATEST(COALESCE(app.lesson_progress.score,0),100), updated_at = now()",
+        [userId, id],
+      );
+      return { lessonId: id, completed: true };
     },
   );
 
@@ -484,6 +568,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       const { lessonId } = request.params as { lessonId: string };
       assertUuid(lessonId);
       await requireEnrollment(userId, lessonId);
+      await assertLessonUnlocked(userId, lessonId);
       const rows = await query<QuestionRow>(
         "SELECT id, prompt, options, sort_order FROM app.questions WHERE lesson_id = $1 ORDER BY sort_order",
         [lessonId],
@@ -506,6 +591,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       const { lessonId } = request.params as { lessonId: string };
       assertUuid(lessonId);
       await requireEnrollment(userId, lessonId);
+      await assertLessonUnlocked(userId, lessonId);
       const { answers } = request.body as QuizSubmitBody;
       const rows = await query<{ id: string; prompt: string; correct_option_id: string }>(
         "SELECT id, prompt, correct_option_id FROM app.questions WHERE lesson_id = $1",
