@@ -699,7 +699,7 @@ export async function buildApp(): Promise<FastifyInstance> {
           body.title,
           body.description ?? "",
           body.priceCents ?? 0,
-          body.currency ?? "USD",
+          body.currency ?? "GTQ",
           body.published ?? false,
         ],
       );

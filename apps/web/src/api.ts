@@ -271,7 +271,7 @@ function normalizeCourse(value: unknown): Course | null {
     title: asString(record.title, 'Curso sin título'),
     description: asString(record.description),
     priceCents: Math.round(asNumber(record.priceCents)),
-    currency: asString(record.currency, 'USD'),
+    currency: asString(record.currency, 'GTQ'),
     published: record.published === true,
     createdAt: asString(record.createdAt),
     thumbnailUrl: asString(record.thumbnailUrl)

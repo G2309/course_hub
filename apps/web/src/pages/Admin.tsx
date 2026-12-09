@@ -57,7 +57,7 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [priceCents, setPriceCents] = useState('0')
-  const [currency, setCurrency] = useState('USD')
+  const [currency, setCurrency] = useState('GTQ')
   const [published, setPublished] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -79,7 +79,7 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
       return
     }
     if (!/^[A-Za-z]{3}$/.test(currency.trim())) {
-      setError('La moneda debe tener tres letras, por ejemplo USD')
+      setError('La moneda debe tener tres letras, por ejemplo GTQ')
       return
     }
     setPending(true)
@@ -98,7 +98,7 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
       setTitle('')
       setDescription('')
       setPriceCents('0')
-      setCurrency('USD')
+      setCurrency('GTQ')
       setPublished(false)
       setMessage('Curso creado')
       onSaved()

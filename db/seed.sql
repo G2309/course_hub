@@ -2,11 +2,11 @@ BEGIN;
 
 INSERT INTO app.courses (id, slug, title, description, price_cents, currency, published) VALUES
   ('a1000000-0000-4000-8000-000000000001', 'fundamentos-sso', 'Fundamentos de seguridad y salud ocupacional', 'Conceptos esenciales de la SST, marco legal y responsabilidades compartidas entre la empresa y el personal.', 0, 'GTQ', true),
-  ('a1000000-0000-4000-8000-000000000002', 'evaluacion-de-riesgos', 'Identificación y evaluación de riesgos laborales', 'Metodologías para detectar peligros, valorar el riesgo y priorizar controles en cada puesto de trabajo.', 125000, 'GTQ', true),
-  ('a1000000-0000-4000-8000-000000000003', 'equipo-de-proteccion-personal', 'Uso correcto del equipo de protección personal', 'Selección, colocación, inspección y vida útil del EPP según el tipo de riesgo presente.', 89000, 'GTQ', true),
-  ('a1000000-0000-4000-8000-000000000004', 'primeros-auxilios', 'Primeros auxilios y respuesta a emergencias', 'Activación del plan de emergencia, valoración primaria y atención inicial de lesiones frecuentes.', 150000, 'GTQ', true),
-  ('a1000000-0000-4000-8000-000000000005', 'ergonomia', 'Ergonomía y prevención de lesiones musculoesqueléticas', 'Ajuste del puesto, pausas activas, manipulación de cargas y señales de alarma temprana.', 110000, 'GTQ', true),
-  ('a1000000-0000-4000-8000-000000000006', 'sustancias-quimicas', 'Manejo seguro de sustancias químicas', 'Lectura de fichas de datos de seguridad, almacenamiento, etiquetado y respuesta ante derrames.', 175000, 'GTQ', true)
+  ('a1000000-0000-4000-8000-000000000002', 'evaluacion-de-riesgos', 'Identificación y evaluación de riesgos laborales', 'Metodologías para detectar peligros, valorar el riesgo y priorizar controles en cada puesto de trabajo.', 50000, 'GTQ', true),
+  ('a1000000-0000-4000-8000-000000000003', 'equipo-de-proteccion-personal', 'Uso correcto del equipo de protección personal', 'Selección, colocación, inspección y vida útil del EPP según el tipo de riesgo presente.', 12500, 'GTQ', true),
+  ('a1000000-0000-4000-8000-000000000004', 'primeros-auxilios', 'Primeros auxilios y respuesta a emergencias', 'Activación del plan de emergencia, valoración primaria y atención inicial de lesiones frecuentes.', 25000, 'GTQ', true),
+  ('a1000000-0000-4000-8000-000000000005', 'ergonomia', 'Ergonomía y prevención de lesiones musculoesqueléticas', 'Ajuste del puesto, pausas activas, manipulación de cargas y señales de alarma temprana.', 17500, 'GTQ', true),
+  ('a1000000-0000-4000-8000-000000000006', 'sustancias-quimicas', 'Manejo seguro de sustancias químicas', 'Lectura de fichas de datos de seguridad, almacenamiento, etiquetado y respuesta ante derrames.', 30000, 'GTQ', true)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO app.lessons (id, course_id, title, sort_order, duration_seconds) VALUES

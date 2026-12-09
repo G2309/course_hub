@@ -27,7 +27,7 @@ describe("registerSchemas", () => {
           title: body.title,
           description: body.description ?? "",
           priceCents: body.priceCents ?? 0,
-          currency: body.currency ?? "USD",
+          currency: body.currency ?? "GTQ",
           published: body.published ?? false,
           createdAt: new Date().toISOString(),
         });
@@ -87,7 +87,7 @@ describe("registerSchemas", () => {
       title: "Curso nuevo",
       description: "",
       priceCents: 0,
-      currency: "USD",
+      currency: "GTQ",
       published: false,
     });
   });

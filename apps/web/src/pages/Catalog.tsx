@@ -4,7 +4,7 @@ import { errorMessage, listCourses, safeImageUrl, type Course } from '../api'
 function formatPrice(priceCents: number, currency: string): string {
   if (priceCents === 0) return 'Gratis'
   try {
-    return new Intl.NumberFormat('es', { style: 'currency', currency }).format(priceCents / 100)
+    return new Intl.NumberFormat('es-GT', { style: 'currency', currency }).format(priceCents / 100)
   } catch {
     return `${priceCents / 100} ${currency}`
   }

@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS app.courses (
   title text NOT NULL,
   description text NOT NULL DEFAULT '',
   price_cents integer NOT NULL DEFAULT 0 CHECK (price_cents >= 0),
-  currency text NOT NULL DEFAULT 'USD',
+  currency text NOT NULL DEFAULT 'GTQ',
   published boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS app.payments (
   provider text NOT NULL DEFAULT 'qpaypro',
   provider_reference text NOT NULL UNIQUE,
   amount_cents integer NOT NULL CHECK (amount_cents >= 0),
-  currency text NOT NULL DEFAULT 'USD',
+  currency text NOT NULL DEFAULT 'GTQ',
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'failed', 'refunded')),
   created_at timestamptz NOT NULL DEFAULT now()
 );

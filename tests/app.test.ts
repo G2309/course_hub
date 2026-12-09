@@ -82,7 +82,7 @@ function webhookBody(overrides: Record<string, unknown> = {}): string {
     userId,
     courseId,
     amountCents: 1000,
-    currency: "USD",
+    currency: "GTQ",
     ...overrides,
   });
 }
@@ -176,7 +176,7 @@ describe("GET /api/courses", () => {
         title: "Fundamentos",
         description: "Curso base",
         price_cents: 2500,
-        currency: "USD",
+        currency: "GTQ",
         published: true,
         created_at: new Date("2026-01-02T03:04:05.000Z"),
       },
@@ -193,7 +193,7 @@ describe("GET /api/courses", () => {
           title: "Fundamentos",
           description: "Curso base",
           priceCents: 2500,
-          currency: "USD",
+          currency: "GTQ",
           published: true,
           createdAt: "2026-01-02T03:04:05.000Z",
         },
@@ -508,7 +508,7 @@ describe("POST /api/payments/qpaypro/webhook", () => {
   it("accepts a valid signed payment and activates the enrollment", async () => {
     const raw = webhookBody();
     txClient.query.mockResolvedValueOnce({
-      rows: [{ price_cents: 1000, currency: "USD" }],
+      rows: [{ price_cents: 1000, currency: "GTQ" }],
     });
 
     const response = await sendWebhook(raw);
@@ -525,7 +525,7 @@ describe("POST /api/payments/qpaypro/webhook", () => {
     expect(txClient.query).toHaveBeenNthCalledWith(
       2,
       expect.stringContaining("INSERT INTO app.payments"),
-      [userId, courseId, "ref-123", 1000, "USD"],
+      [userId, courseId, "ref-123", 1000, "GTQ"],
     );
     expect(txClient.query).toHaveBeenNthCalledWith(
       3,
@@ -536,7 +536,7 @@ describe("POST /api/payments/qpaypro/webhook", () => {
 
   it("rejects a payment whose amount differs from the course price", async () => {
     txClient.query.mockResolvedValueOnce({
-      rows: [{ price_cents: 2500, currency: "USD" }],
+      rows: [{ price_cents: 2500, currency: "GTQ" }],
     });
 
     const response = await sendWebhook(webhookBody({ amountCents: 1000 }));
@@ -572,7 +572,7 @@ describe("POST /api/payments/qpaypro/webhook", () => {
     ["bad course id", { courseId: "nope" }],
     ["negative amount", { amountCents: -1 }],
     ["fractional amount", { amountCents: 10.5 }],
-    ["lowercase currency", { currency: "usd" }],
+    ["lowercase currency", { currency: "gtq" }],
     ["empty reference", { reference: "" }],
     ["too long reference", { reference: "r".repeat(129) }],
     ["missing user", { userId: "" }],
@@ -609,7 +609,7 @@ describe("POST /api/admin/courses", () => {
         title: "Curso nuevo",
         description: "Desc",
         price_cents: 500,
-        currency: "EUR",
+        currency: "GTQ",
         published: true,
         created_at: new Date("2026-02-03T00:00:00.000Z"),
       },
@@ -623,7 +623,7 @@ describe("POST /api/admin/courses", () => {
         title: "Curso nuevo",
         description: "Desc",
         priceCents: 500,
-        currency: "EUR",
+        currency: "GTQ",
         published: true,
       },
     });
@@ -633,7 +633,7 @@ describe("POST /api/admin/courses", () => {
       id: courseId,
       slug: "nuevo-curso",
       priceCents: 500,
-      currency: "EUR",
+      currency: "GTQ",
       published: true,
       createdAt: "2026-02-03T00:00:00.000Z",
     });
@@ -642,7 +642,7 @@ describe("POST /api/admin/courses", () => {
       "Curso nuevo",
       "Desc",
       500,
-      "EUR",
+      "GTQ",
       true,
     ]);
   });
@@ -656,7 +656,7 @@ describe("POST /api/admin/courses", () => {
         title: "Curso nuevo",
         description: "",
         price_cents: 0,
-        currency: "USD",
+        currency: "GTQ",
         published: false,
         created_at: new Date("2026-02-03T00:00:00.000Z"),
       },
@@ -670,7 +670,7 @@ describe("POST /api/admin/courses", () => {
       "Curso nuevo",
       "",
       0,
-      "USD",
+      "GTQ",
       false,
     ]);
   });
