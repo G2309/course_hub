@@ -28,6 +28,7 @@ describe("registerSchemas", () => {
           description: body.description ?? "",
           priceCents: body.priceCents ?? 0,
           currency: body.currency ?? "GTQ",
+          certificatePriceCents: body.certificatePriceCents ?? 0,
           published: body.published ?? false,
           createdAt: new Date().toISOString(),
         });
@@ -69,6 +70,14 @@ describe("registerSchemas", () => {
       "lesson",
       "question",
       "enrollment",
+      "lessonBlockPayload",
+      "lessonBlock",
+      "lessonBlockList",
+      "adminLessonBlockBody",
+      "certificateStatus",
+      "certificateCheckout",
+      "profileNameBody",
+      "profileNameResult",
     ]) {
       expect(app.getSchema(id), `schema ${id}`).toBeDefined();
     }
@@ -90,6 +99,26 @@ describe("registerSchemas", () => {
       currency: "GTQ",
       published: false,
     });
+  });
+
+  it("accepts the certificate price in the admin course body", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/admin-courses",
+      payload: { slug: "curso", title: "Curso", certificatePriceCents: 12500 },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({ certificatePriceCents: 12500 });
+  });
+
+  it("rejects a negative certificate price", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/admin-courses",
+      payload: { slug: "curso", title: "Curso", certificatePriceCents: -1 },
+    });
+    expect(response.statusCode).toBe(400);
   });
 
   it("rejects an invalid slug and missing fields, and strips extra properties", async () => {

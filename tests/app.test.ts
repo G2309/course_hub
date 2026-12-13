@@ -525,7 +525,7 @@ describe("POST /api/payments/qpaypro/webhook", () => {
     expect(txClient.query).toHaveBeenNthCalledWith(
       2,
       expect.stringContaining("INSERT INTO app.payments"),
-      [userId, courseId, "ref-123", 1000, "GTQ"],
+      [userId, courseId, "ref-123", 1000, "GTQ", "course"],
     );
     expect(txClient.query).toHaveBeenNthCalledWith(
       3,
@@ -609,6 +609,7 @@ describe("POST /api/admin/courses", () => {
         title: "Curso nuevo",
         description: "Desc",
         price_cents: 500,
+        certificate_price_cents: 12500,
         currency: "GTQ",
         published: true,
         created_at: new Date("2026-02-03T00:00:00.000Z"),
@@ -623,6 +624,7 @@ describe("POST /api/admin/courses", () => {
         title: "Curso nuevo",
         description: "Desc",
         priceCents: 500,
+        certificatePriceCents: 12500,
         currency: "GTQ",
         published: true,
       },
@@ -633,6 +635,7 @@ describe("POST /api/admin/courses", () => {
       id: courseId,
       slug: "nuevo-curso",
       priceCents: 500,
+      certificatePriceCents: 12500,
       currency: "GTQ",
       published: true,
       createdAt: "2026-02-03T00:00:00.000Z",
@@ -644,6 +647,7 @@ describe("POST /api/admin/courses", () => {
       500,
       "GTQ",
       true,
+      12500,
     ]);
   });
 
@@ -656,6 +660,7 @@ describe("POST /api/admin/courses", () => {
         title: "Curso nuevo",
         description: "",
         price_cents: 0,
+        certificate_price_cents: 0,
         currency: "GTQ",
         published: false,
         created_at: new Date("2026-02-03T00:00:00.000Z"),
@@ -672,6 +677,7 @@ describe("POST /api/admin/courses", () => {
       0,
       "GTQ",
       false,
+      0,
     ]);
   });
 
@@ -870,8 +876,15 @@ describe("POST /api/lessons/:id/complete", () => {
 describe("GET /api/certificates/:courseId", () => {
   const url = `/api/certificates/${courseId}`;
 
-  function certificateRow(total: string, done: string) {
-    return { course_title: "Fundamentos", user_name: "Ada Lovelace", total_lessons: total, done_lessons: done };
+  function certificateRow(total: string, done: string, price = 0, paid = "0") {
+    return {
+      course_title: "Fundamentos",
+      user_name: "Ada Lovelace",
+      certificate_price_cents: price,
+      total_lessons: total,
+      done_lessons: done,
+      paid,
+    };
   }
 
   it("requires a session and a valid course id", async () => {
@@ -904,9 +917,19 @@ describe("GET /api/certificates/:courseId", () => {
     expect(response.json()).toEqual({ error: "Course not completed" });
   });
 
+  it("requires payment when the certificate has a price", async () => {
+    asUser();
+    state.query.mockResolvedValueOnce([certificateRow("2", "2", 12500, "0")]);
+
+    const response = await app.inject({ method: "GET", url });
+
+    expect(response.statusCode).toBe(402);
+    expect(response.json()).toEqual({ error: "Certificate payment required" });
+  });
+
   it("returns a pdf once every lesson is completed", async () => {
     asUser();
-    state.query.mockResolvedValueOnce([certificateRow("2", "2")]).mockResolvedValueOnce([]);
+    state.query.mockResolvedValueOnce([certificateRow("2", "2", 12500, "1")]).mockResolvedValueOnce([]);
 
     const response = await app.inject({ method: "GET", url });
 
@@ -918,7 +941,7 @@ describe("GET /api/certificates/:courseId", () => {
     expect(response.rawPayload.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(state.query).toHaveBeenLastCalledWith(
       expect.stringContaining("INSERT INTO app.certificates"),
-      [userId, courseId, expect.stringMatching(/^[0-9a-f-]{36}$/)],
+      [userId, courseId, expect.stringMatching(/^[0-9a-f-]{36}$/), "Ada Lovelace"],
     );
   });
 });

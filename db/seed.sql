@@ -47,4 +47,13 @@ FROM auth."user" u CROSS JOIN app.courses c
 WHERE c.published = true
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
+INSERT INTO app.lesson_blocks (id, lesson_id, kind, position, payload) VALUES
+  ('d1000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000001', 'text', 1, '{"text":"La seguridad y salud ocupacional previene lesiones y enfermedades derivadas del trabajo. Antes de iniciar cualquier tarea, identifica los peligros del puesto."}'::jsonb),
+  ('d1000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-000000000001', 'image', 2, '{"src":"/vitaris-mark.jpg","alt":"Marca Vitaris"}'::jsonb),
+  ('d1000000-0000-4000-8000-000000000003', 'b1000000-0000-4000-8000-000000000001', 'interactive', 3, '{"type":"checklist","prompt":"Marca los pasos que corresponden a una jornada segura","items":[{"id":"i1","label":"Revisar el equipo de protección"},{"id":"i2","label":"Reportar condiciones inseguras"}]}'::jsonb),
+  ('d1000000-0000-4000-8000-000000000004', 'b1000000-0000-4000-8000-000000000003', 'text', 1, '{"text":"Un peligro es toda fuente con potencial de causar daño. Clasifícalo en físico, químico, biológico o psicosocial."}'::jsonb)
+ON CONFLICT DO NOTHING;
+
+UPDATE app.courses SET certificate_price_cents = 12500 WHERE slug = 'fundamentos-sso';
+
 COMMIT;

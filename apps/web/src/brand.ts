@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { derivePaletteTokens, tokenCssVars } from './palette'
 
 export type Brand = {
   name: string
@@ -23,17 +24,10 @@ export const emptyBrand: Brand = {
   secondaryColor: ''
 }
 
-const hexColor = /^#[0-9A-Fa-f]{6}$/
-
 export function applyBrand(brand: Brand): void {
   const root = document.documentElement
-  const tokens: Array<[string, string]> = [
-    ['--brand-primary', brand.primaryColor],
-    ['--brand-secondary', brand.secondaryColor],
-    ['--brand-accent', brand.accentColor ?? '']
-  ]
-  for (const [token, value] of tokens) {
-    if (hexColor.test(value)) root.style.setProperty(token, value)
+  for (const [token, value] of Object.entries(tokenCssVars(derivePaletteTokens(brand)))) {
+    root.style.setProperty(token, value)
   }
 }
 

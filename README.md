@@ -69,6 +69,17 @@ Los videos de las lecciones son demostrativos y apuntan a Bunny Stream, así que
 
 Una lección sin cuestionario se completa con el botón «Marcar lección como completada» y así desbloquea la siguiente.
 
+## Retroalimentación de la presentación
+
+Cuatro mejoras pedidas tras la presentación, con la estructura lista y los cuerpos pendientes:
+
+1. **Contenido además de video**: `app.lesson_blocks` guarda bloques `text`, `image` e `interactive` por lección. El alumno los ve con `GET /api/lessons/:id/blocks` y el admin los crea en la pestaña «Contenido» con `POST /api/admin/lesson-blocks`. El payload se valida en `apps/api/src/content.ts` y en `apps/web/src/courseContent.ts`; el render es `apps/web/src/components/LessonBlocks.tsx`.
+2. **Curso gratis, certificado de pago**: `app.courses.certificate_price_cents` y `app.payments.purpose` (`course` o `certificate`). La regla vive en `apps/api/src/pricing.ts`; `GET /api/certificates/:courseId/status` y `POST /api/certificates/:courseId/checkout` alimentan la pantalla de certificado. El webhook de QPayPro distingue el propósito con `event: "certificate.succeeded"`.
+3. **Más paleta Vitaris**: `apps/web/src/palette.ts` deriva 12 tokens desde `config/branding.json` y `applyBrand` los escribe como variables CSS; `theme.css` usa esos tokens en bloques, pagos, barra lateral y botones.
+4. **Editar el nombre antes de certificar**: `PATCH /api/me/name` con validación en `apps/api/src/profile.ts`; `app.certificates.recipient_name` congela el nombre al emitir el PDF.
+
+`apps/api/src/scripts/migrate.ts` aplica todos los `db/migrations/*.sql` en orden, así que `0002_content_certificates.sql` corre en local y en Railway. Estas funciones están en modo esqueleto: `pnpm typecheck` y `pnpm build` pasan, y los tests nuevos definen el comportamiento que falta por implementar.
+
 ## Videos
 
 Los videos se alojan en Bunny Stream. Este repositorio NO tiene un endpoint para subirlos. `GET /api/lessons/:id/video` solo firma la URL de reproducción con `BUNNY_STREAM_TOKEN_AUTH_KEY` y exige sesión e inscripción activa.

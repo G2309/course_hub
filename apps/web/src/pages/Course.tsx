@@ -5,13 +5,16 @@ import {
   errorMessage,
   getCourse,
   getCourseLessons,
+  getLessonBlocks,
   getProgress,
   type Course,
   type CourseLesson,
   type ProgressItem
 } from '../api'
+import { type LessonBlock } from '../courseContent'
+import LessonBlocks from '../components/LessonBlocks'
 import VideoPlayer from '../components/VideoPlayer'
-import { coursePercent, formatDuration, lessonStates } from '../courseProgress'
+import { coursePercent, formatDuration, lessonStates, type LessonState } from '../courseProgress'
 
 type CoursePageProps = {
   courseId: string
@@ -26,6 +29,16 @@ type LessonsError = {
 
 function lessonHref(courseId: string, lessonId: string): string {
   return `#/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}`
+}
+
+function selectedLessonIndex(lessons: CourseLesson[], states: LessonState[], lessonId?: string): number {
+  const routeIndex = lessonId === undefined ? -1 : lessons.findIndex((lesson) => lesson.id === lessonId)
+  const nextIndex = states.findIndex((state) => state.active)
+  return routeIndex >= 0 && !states[routeIndex].locked
+    ? routeIndex
+    : nextIndex >= 0
+      ? nextIndex
+      : lessons.length - 1
 }
 
 function CheckIcon() {
@@ -74,6 +87,33 @@ export default function CoursePage({ courseId, lessonId, email }: CoursePageProp
   const [attempt, setAttempt] = useState(0)
   const [completing, setCompleting] = useState(false)
   const [completeError, setCompleteError] = useState('')
+  const [blocks, setBlocks] = useState<LessonBlock[]>([])
+  const [blocksError, setBlocksError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    const lesson = lessons[selectedLessonIndex(lessons, lessonStates(lessons, progress), lessonId)]
+    if (lesson === undefined) {
+      setBlocks([])
+      return
+    }
+    getLessonBlocks(lesson.id)
+      .then((value) => {
+        if (active) {
+          setBlocks(value)
+          setBlocksError('')
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setBlocks([])
+          setBlocksError(errorMessage(cause))
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [lessons, progress, lessonId, attempt])
 
   useEffect(() => {
     let active = true
@@ -174,13 +214,7 @@ export default function CoursePage({ courseId, lessonId, email }: CoursePageProp
   }
 
   const states = lessonStates(lessons, progress)
-  const routeIndex = lessonId === undefined ? -1 : lessons.findIndex((lesson) => lesson.id === lessonId)
-  const nextIndex = states.findIndex((state) => state.active)
-  const selectedIndex = routeIndex >= 0 && !states[routeIndex].locked
-    ? routeIndex
-    : nextIndex >= 0
-      ? nextIndex
-      : lessons.length - 1
+  const selectedIndex = selectedLessonIndex(lessons, states, lessonId)
   const selected = lessons[selectedIndex]
   const selectedState = states[selectedIndex]
   const selectedDuration = formatDuration(selected.durationSeconds)
@@ -267,6 +301,8 @@ export default function CoursePage({ courseId, lessonId, email }: CoursePageProp
         </nav>
         <div className="course-stage">
           <VideoPlayer email={email} />
+          <LessonBlocks blocks={blocks} />
+          {blocksError !== '' && <p className="error-text" role="alert">{blocksError}</p>}
           <div className="lesson-head">
             <h2 id="lesson-title">{selected.title}</h2>
             {selectedDuration !== '' && <p className="muted lesson-meta">{selectedDuration}</p>}

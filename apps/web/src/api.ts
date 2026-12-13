@@ -1,4 +1,5 @@
 import type { Brand } from './brand'
+import { normalizeLessonBlock, type LessonBlock } from './courseContent'
 
 export type User = {
   id: string
@@ -17,6 +18,7 @@ export type Course = {
   published: boolean
   createdAt: string
   thumbnailUrl?: string
+  certificatePriceCents?: number
 }
 
 export type Lesson = {
@@ -78,6 +80,7 @@ export type CourseInput = {
   priceCents?: number
   currency?: string
   published?: boolean
+  certificatePriceCents?: number
 }
 
 export type LessonInput = {
@@ -96,6 +99,83 @@ export type QuestionInput = {
   position?: number
 }
 
+export type CertificateStatus = 'locked' | 'free' | 'payment-required' | 'ready'
+
+export type CertificateState = {
+  status: CertificateStatus
+  amountCents: number
+  currency: string
+  certificatePriceCents: number
+  displayName: string
+}
+
+export type CertificateCheckout = {
+  reference: string
+  amountCents: number
+  currency: string
+}
+
+export type LessonBlockInput = {
+  lessonId: string
+  kind: 'text' | 'image' | 'interactive'
+  payload: Record<string, unknown>
+  position?: number
+}
+
+export function parseLessonBlocks(data: unknown): LessonBlock[] {
+  return pickList(data, ['blocks'])
+    .map(normalizeLessonBlock)
+    .filter((block): block is LessonBlock => block !== null)
+}
+
+// Pide los bloques de contenido de una lección y los devuelve validados, en el orden de `position`.
+// getLessonBlocks('b1') con 200 {"blocks":[{"id":"d1","lessonId":"b1","kind":"text","position":1,"payload":{"text":"Hola"},"createdAt":"2026-01-02T03:04:05.000Z"}]} -> [{ id: 'd1', lessonId: 'b1', kind: 'text', position: 1, payload: { text: 'Hola' }, createdAt: '2026-01-02T03:04:05.000Z' }]
+// Con 200 {"blocks":[]} -> []
+// Con 403 {"error":"Enrollment required"} -> ApiError('No tienes acceso a este curso', 403); con 403 {"error":"Lección bloqueada"} -> ApiError con status 403; con 401 -> ApiError 401
+// Casos borde: bloques con src 'javascript:...' se descartan y un body que no es JSON válido produce ApiError 502.
+// Reutiliza request, parseLessonBlocks, encodeURIComponent y ApiError; la ruta es `/lessons/${encodeURIComponent(lessonId)}/blocks` y los mensajes de error siguen readError.
+export async function getLessonBlocks(_lessonId: string): Promise<LessonBlock[]> {
+  throw new Error("TODO")
+}
+
+// Lee el estado del certificado: bloqueado, gratis, pendiente de pago o listo, junto con el nombre que se puede editar.
+// getCertificateStatus('c1') con 200 {"status":"payment-required","amountCents":12500,"currency":"GTQ","certificatePriceCents":12500,"displayName":"Gustavo"} -> { status: 'payment-required', amountCents: 12500, currency: 'GTQ', certificatePriceCents: 12500, displayName: 'Gustavo' }
+// Con 200 {"status":"ready","amountCents":0,"currency":"GTQ","certificatePriceCents":12500,"displayName":"Ada"} -> { status: 'ready', amountCents: 0, ... }
+// Con 404 {"error":"Enrollment not found"} -> ApiError 404; sin sesión -> ApiError 401
+// Casos borde: status desconocido, amountCents negativo o displayName vacío se normalizan a 'locked', 0 y '' respectivamente; currency se recorta a 3 letras.
+// Reutiliza request, asRecord, asString, asNumber, encodeURIComponent y ApiError; la ruta es `/certificates/${encodeURIComponent(courseId)}/status` y responde al schema certificateStatus#.
+export async function getCertificateStatus(_courseId: string): Promise<CertificateState> {
+  throw new Error("TODO")
+}
+
+// Crea el pago pendiente del certificado y devuelve la referencia que se mostrará en la pantalla de pago.
+// startCertificateCheckout('c1') con 201 {"reference":"cert-550e8400-e29b-41d4-a716-446655440000","amountCents":12500,"currency":"GTQ"} -> { reference: 'cert-550e8400-e29b-41d4-a716-446655440000', amountCents: 12500, currency: 'GTQ' }
+// Con 403 {"error":"Course not completed"} -> ApiError 403; con 403 {"error":"Certificate already paid"} -> ApiError 403
+// Casos borde: referencia vacía o amountCents 0 lanzan ApiError 502; certificado gratis llega como 403 'Certificate is free'.
+// Reutiliza request, asRecord, asString, asNumber, encodeURIComponent y ApiError; usa method 'POST' con body {} en `/certificates/${encodeURIComponent(courseId)}/checkout` y responde al schema certificateCheckout#.
+export async function startCertificateCheckout(_courseId: string): Promise<CertificateCheckout> {
+  throw new Error("TODO")
+}
+
+// Guarda el nombre que aparecerá en el certificado y devuelve el nombre ya normalizado por el servidor.
+// updateProfileName('  Ada   Lovelace  ') con 200 {"name":"Ada Lovelace"} -> 'Ada Lovelace'
+// updateProfileName("María José O'Neill") con 200 {"name":"María José O'Neill"} -> "María José O'Neill"
+// updateProfileName('a') con 400 {"error":"Invalid display name"} -> ApiError('Nombre no válido', 400)
+// Casos borde: una respuesta sin name lanza ApiError 502; sin sesión, ApiError 401.
+// Reutiliza request, asRecord, asString, readError y ApiError; usa method 'PATCH' con body { name } en '/me/name' y responde al schema profileNameResult#.
+export async function updateProfileName(_name: string): Promise<string> {
+  throw new Error("TODO")
+}
+
+// Crea un bloque de contenido desde el panel de administración y devuelve el bloque ya normalizado.
+// createLessonBlock({ lessonId: 'b1', kind: 'text', position: 1, payload: { text: 'Hola' } }) con 201 {"id":"d1",...} -> LessonBlock con kind 'text'
+// createLessonBlock({ lessonId: 'b1', kind: 'image', payload: { src: '/vitaris-mark.jpg', alt: 'Marca' } }) con 201 -> LessonBlock con position 0 por omisión
+// Con 403 {"error":"Forbidden"} -> ApiError 403; con 400 {"error":"Invalid block payload"} -> ApiError 400
+// Casos borde: respuesta corrupta o bloque inválido lanzan ApiError('No pudimos leer el bloque creado', 502).
+// Reutiliza request, normalizeLessonBlock, errorMessage y ApiError; usa method 'POST' en '/admin/lesson-blocks' y responde al schema lessonBlock#.
+export async function createLessonBlock(_input: LessonBlockInput): Promise<LessonBlock> {
+  throw new Error("TODO")
+}
 type RequestOptions = {
   method?: string
   body?: unknown

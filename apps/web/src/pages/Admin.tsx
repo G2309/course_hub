@@ -4,6 +4,7 @@ import {
   createCourse,
   createEnrollment,
   createLesson,
+  createLessonBlock,
   createQuestion,
   errorMessage,
   isValidEmail,
@@ -12,12 +13,13 @@ import {
   type Lesson
 } from '../api'
 
-type Tab = 'courses' | 'lessons' | 'questions' | 'enrollments' | 'companies'
+type Tab = 'courses' | 'lessons' | 'questions' | 'content' | 'enrollments' | 'companies'
 
 const tabs: Array<{ id: Tab, label: string }> = [
   { id: 'courses', label: 'Cursos' },
   { id: 'lessons', label: 'Lecciones' },
   { id: 'questions', label: 'Preguntas' },
+  { id: 'content', label: 'Contenido' },
   { id: 'enrollments', label: 'Inscripciones' },
   { id: 'companies', label: 'Empresas' }
 ]
@@ -57,6 +59,7 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [priceCents, setPriceCents] = useState('0')
+  const [certificatePriceCents, setCertificatePriceCents] = useState('0')
   const [currency, setCurrency] = useState('GTQ')
   const [published, setPublished] = useState(false)
   const [error, setError] = useState('')
@@ -78,6 +81,11 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
       setError('El precio debe ser un entero en centavos, sin negativos')
       return
     }
+    const certificatePrice = Number(certificatePriceCents)
+    if (!Number.isInteger(certificatePrice) || certificatePrice < 0) {
+      setError('El precio del certificado debe ser un entero en centavos, sin negativos')
+      return
+    }
     if (!/^[A-Za-z]{3}$/.test(currency.trim())) {
       setError('La moneda debe tener tres letras, por ejemplo GTQ')
       return
@@ -91,6 +99,7 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
         title: title.trim(),
         description: description.trim(),
         priceCents: price,
+        certificatePriceCents: certificatePrice,
         currency: currency.trim().toUpperCase(),
         published
       })
@@ -98,6 +107,7 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
       setTitle('')
       setDescription('')
       setPriceCents('0')
+      setCertificatePriceCents('0')
       setCurrency('GTQ')
       setPublished(false)
       setMessage('Curso creado')
@@ -147,6 +157,19 @@ function CourseForm({ onSaved }: { onSaved: () => void }) {
           onChange={(event) => setPriceCents(event.target.value)}
           required
         />
+      </div>
+      <div className="field">
+        <label htmlFor="course-certificate-price">Precio del certificado en centavos</label>
+        <input
+          id="course-certificate-price"
+          type="number"
+          min={0}
+          step={1}
+          value={certificatePriceCents}
+          onChange={(event) => setCertificatePriceCents(event.target.value)}
+          aria-describedby="course-certificate-price-help"
+        />
+        <small id="course-certificate-price-help">0 para certificado gratis, 12500 para Q 125.00</small>
       </div>
       <div className="field">
         <label htmlFor="course-currency">Moneda</label>
@@ -419,6 +442,85 @@ function QuestionForm({ suggestedLessonId }: { suggestedLessonId: string }) {
   )
 }
 
+function ContentForm() {
+  const [lessonId, setLessonId] = useState('')
+  const [kind, setKind] = useState<'text' | 'image' | 'interactive'>('text')
+  const [position, setPosition] = useState('')
+  const [payload, setPayload] = useState('{"text":""}')
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [pending, setPending] = useState(false)
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!uuidPattern.test(lessonId.trim())) {
+      setError('Escribe el identificador de la lección')
+      return
+    }
+    const order = parseOptionalInteger(position)
+    if (position.trim() !== '' && order === null) {
+      setError('La posición debe ser un entero sin negativos')
+      return
+    }
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(payload)
+    } catch {
+      setError('El contenido debe ser JSON válido')
+      return
+    }
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      setError('El contenido debe ser un objeto JSON')
+      return
+    }
+    setPending(true)
+    setError('')
+    setMessage('')
+    try {
+      await createLessonBlock({
+        lessonId: lessonId.trim(),
+        kind,
+        payload: parsed as Record<string, unknown>,
+        ...(order === null ? {} : { position: order })
+      })
+      setMessage('Bloque creado')
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <form noValidate onSubmit={handleSubmit} className="form-grid">
+      <div className="field">
+        <label htmlFor="content-lesson">Identificador de la lección</label>
+        <input id="content-lesson" type="text" value={lessonId} onChange={(event) => setLessonId(event.target.value)} required />
+      </div>
+      <div className="field">
+        <label htmlFor="content-kind">Tipo de contenido</label>
+        <select id="content-kind" value={kind} onChange={(event) => setKind(event.target.value as 'text' | 'image' | 'interactive')}>
+          <option value="text">Texto</option>
+          <option value="image">Imagen</option>
+          <option value="interactive">Contenido interactivo</option>
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="content-payload">Contenido en JSON</label>
+        <textarea id="content-payload" rows={4} value={payload} onChange={(event) => setPayload(event.target.value)} aria-describedby="content-payload-help" required />
+        <small id="content-payload-help">Ejemplos: {"{"}"text":"Hola"{"}"}, {"{"}"src":"/vitaris-mark.jpg","alt":"Marca"{"}"}</small>
+      </div>
+      <div className="field">
+        <label htmlFor="content-position">Posición</label>
+        <input id="content-position" type="number" min={0} step={1} value={position} onChange={(event) => setPosition(event.target.value)} />
+      </div>
+      {error !== '' && <p className="error-text" role="alert">{error}</p>}
+      {message !== '' && <p className="success-text" role="status">{message}</p>}
+      <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? 'Guardando' : 'Crear bloque'}</button>
+    </form>
+  )
+}
+
 function EnrollmentForm({ courses }: { courses: Course[] }) {
   const [userId, setUserId] = useState('')
   const [courseId, setCourseId] = useState('')
@@ -644,6 +746,12 @@ export default function Admin() {
         <section aria-labelledby="admin-questions">
           <h2 id="admin-questions">Nueva pregunta</h2>
           <QuestionForm key={lastLesson?.id ?? 'sin-leccion'} suggestedLessonId={lastLesson?.id ?? ''} />
+        </section>
+      )}
+      {tab === 'content' && (
+        <section aria-labelledby="admin-content">
+          <h2 id="admin-content">Nuevo bloque de contenido</h2>
+          <ContentForm />
         </section>
       )}
       {tab === 'enrollments' && (

@@ -8,8 +8,11 @@ import { auth } from "./auth.js";
 import { readBranding } from "./brand.js";
 import { renderCertificate } from "./certificate.js";
 import { config } from "./config.js";
+import { parseBlockPayload, toLessonBlock, type BlockKind, type LessonBlockRow } from "./content.js";
 import { query, withTransaction } from "./db.js";
 import { sendEmail } from "./email.js";
+import { certificateAccess, certificateCurrency, expectedPaymentAmount, type CoursePriceRow, type PaymentPurpose } from "./pricing.js";
+import { normalizeDisplayName } from "./profile.js";
 import { registerSchemas } from "./schemas.js";
 import { signVideo } from "./video.js";
 
@@ -22,6 +25,7 @@ interface CourseRow {
   currency: string;
   published: boolean;
   created_at: Date;
+  certificate_price_cents?: number;
 }
 
 interface LessonRow {
@@ -81,6 +85,7 @@ interface AdminCourseBody {
   priceCents?: number;
   currency?: string;
   published?: boolean;
+  certificatePriceCents?: number;
 }
 
 interface AdminLessonBody {
@@ -121,6 +126,23 @@ interface WebhookEvent {
   courseId: string;
   amountCents: number;
   currency: string;
+  purpose: PaymentPurpose;
+}
+
+interface AdminLessonBlockBody {
+  lessonId: string;
+  kind: BlockKind;
+  payload: unknown;
+  position?: number;
+}
+
+interface CertificateStateRow {
+  course_title: string;
+  user_name: string;
+  certificate_price_cents: number;
+  total_lessons: number;
+  done_lessons: number;
+  paid: number;
 }
 
 const uuidPattern = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -131,6 +153,7 @@ const errorResponses = {
   403: { $ref: "error#" },
   404: { $ref: "error#" },
   413: { $ref: "error#" },
+  402: { $ref: "error#" },
   429: { $ref: "error#" },
   500: { $ref: "error#" },
 };
@@ -186,33 +209,15 @@ function verifySignature(raw: Buffer, signature: string): boolean {
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
+// Valida el cuerpo crudo del webhook de QPayPro y decide si el pago es de un curso o de un certificado.
+// '{"event":"payment.succeeded","reference":"ref-123","userId":"u1","courseId":"11111111-1111-4111-8111-111111111111","amountCents":1000,"currency":"GTQ"}' -> { reference: "ref-123", userId: "u1", courseId: "11111111-1111-4111-8111-111111111111", amountCents: 1000, currency: "GTQ", purpose: "course" }
+// '{"event":"certificate.succeeded","reference":"cert-1","userId":"u1","courseId":"11111111-1111-4111-8111-111111111111","amountCents":12500,"currency":"GTQ"}' -> { ..., reference: "cert-1", amountCents: 12500, purpose: "certificate" }
+// '{"event":"payment.failed",...}' -> httpError(400, "Unsupported webhook event")
+// '{"event":"payment.succeeded","reference":"r","userId":"u1","courseId":"11111111-1111-4111-8111-111111111111","amountCents":1000,"currency":"gtq"}' -> httpError(400, "Invalid webhook payload")
+// Casos borde: [], null, "texto", amountCents 0/10.5/-1, purpose: "refund", reference de 129 caracteres y userId vacío dan 400; sin "event" se rechaza.
+// Reutiliza httpError, uuidPattern, paymentPurposes de pricing.ts y el patrón /^[A-Z]{3}$/; el handler ya aplica verifySignature, rawBodies y withTransaction.
 function parseWebhookEvent(payload: unknown): WebhookEvent {
-  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
-    throw httpError(400, "Invalid webhook payload");
-  }
-  const record = payload as Record<string, unknown>;
-  if (record.event !== "payment.succeeded") {
-    throw httpError(400, "Unsupported webhook event");
-  }
-  const { reference, userId, courseId, amountCents, currency } = record;
-  if (
-    typeof reference !== "string" ||
-    reference.length === 0 ||
-    reference.length > 128 ||
-    typeof userId !== "string" ||
-    userId.length === 0 ||
-    userId.length > 128 ||
-    typeof courseId !== "string" ||
-    !uuidPattern.test(courseId) ||
-    typeof amountCents !== "number" ||
-    !Number.isInteger(amountCents) ||
-    amountCents <= 0 ||
-    typeof currency !== "string" ||
-    !/^[A-Z]{3}$/.test(currency)
-  ) {
-    throw httpError(400, "Invalid webhook payload");
-  }
-  return { reference, userId, courseId, amountCents, currency };
+  throw new Error("TODO");
 }
 
 async function requireUser(request: FastifyRequest): Promise<string> {
@@ -273,6 +278,7 @@ function toCourse(row: CourseRow) {
     currency: row.currency,
     published: row.published,
     createdAt: isoDate(row.created_at),
+    certificatePriceCents: row.certificate_price_cents,
   };
 }
 
@@ -343,7 +349,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(cors, {
     origin: config.corsOrigins,
     credentials: true,
-    methods: ["GET", "POST", "OPTIONS"],
+    methods: ["GET", "POST", "PATCH", "OPTIONS"],
   });
   await app.register(formbody);
 
@@ -556,6 +562,25 @@ export async function buildApp(): Promise<FastifyInstance> {
   );
 
   app.get(
+    "/api/lessons/:id/blocks",
+    {
+      schema: {
+        params: { $ref: "idParam#" },
+        response: { 200: { $ref: "lessonBlockList#" }, ...errorResponses },
+      },
+    },
+    // Lista los bloques de texto, imagen e interactivos de una lección abierta, en orden, para el alumno inscrito.
+    // GET /api/lessons/11111111-1111-4111-8111-111111111111/blocks con sesión, inscripción y lección desbloqueada -> 200 {"blocks":[{"id":"d1","lessonId":"b1","kind":"text","position":1,"payload":{"text":"Hola"},"createdAt":"2026-01-02T03:04:05.000Z"}]}
+    // Sin bloques -> 200 {"blocks":[]}
+    // Sin sesión -> 401; id "no-es-uuid" -> 400; sin inscripción -> 403 {"error":"Enrollment required"}; lección bloqueada -> 403 {"error":"Lección bloqueada"}
+    // Un payload corrupto en la base -> 500 {"error":"Internal Server Error"}.
+    // Reutiliza requireUser, assertUuid, requireEnrollment, assertLessonUnlocked, query, toLessonBlock de content.ts y lessonBlockList#; SQL parametrizado "SELECT id, lesson_id, kind, position, payload, created_at FROM app.lesson_blocks WHERE lesson_id = $1 ORDER BY position, created_at".
+    async (request) => {
+      throw new Error("TODO");
+    },
+  );
+
+  app.get(
     "/api/quizzes/:lessonId",
     {
       schema: {
@@ -619,6 +644,25 @@ export async function buildApp(): Promise<FastifyInstance> {
     },
   );
 
+  app.patch(
+    "/api/me/name",
+    {
+      schema: {
+        body: { $ref: "profileNameBody#" },
+        response: { 200: { $ref: "profileNameResult#" }, ...errorResponses },
+      },
+    },
+    // Actualiza el nombre visible y el que se imprimirá en el certificado, sin tocar correo ni rol.
+    // PATCH /api/me/name {"name":"  Ada   Lovelace  "} -> 200 {"name":"Ada Lovelace"}
+    // {"name":"María José O'Neill"} -> 200 {"name":"María José O'Neill"}
+    // {"name":"a"} -> 400 {"error":"Invalid display name"}; {"name":"<script>x</script>"} -> 400; sin sesión -> 401
+    // Casos borde: "", null, 42 y "A".repeat(121) son rechazados por normalizeDisplayName; la respuesta nunca incluye el correo ni el rol.
+    // Reutiliza requireUser, normalizeDisplayName de profile.ts, query, httpError y profileNameResult#; SQL "UPDATE auth.\"user\" SET name = $1 WHERE id = $2" siempre parametrizado.
+    async (request) => {
+      throw new Error("TODO");
+    },
+  );
+
   app.get(
     "/api/progress",
     { schema: { response: { 200: { $ref: "progressList#" }, ...errorResponses } } },
@@ -657,25 +701,24 @@ export async function buildApp(): Promise<FastifyInstance> {
       const event = parseWebhookEvent(payload);
       await withTransaction(async (client) => {
         const courses = await client.query(
-          "SELECT price_cents, currency FROM app.courses WHERE id = $1 FOR UPDATE",
+          "SELECT price_cents, certificate_price_cents, currency FROM app.courses WHERE id = $1 FOR UPDATE",
           [event.courseId],
         );
-        const course = courses.rows[0] as { price_cents: number; currency: string } | undefined;
-        if (
-          course === undefined ||
-          course.price_cents !== event.amountCents ||
-          course.currency !== event.currency
-        ) {
+        const course = courses.rows[0] as CoursePriceRow | undefined;
+        const expected = course === undefined ? 0 : expectedPaymentAmount(event.purpose, course);
+        if (course === undefined || expected !== event.amountCents || course.currency !== event.currency) {
           throw httpError(400, "Payment amount mismatch");
         }
         await client.query(
-          "INSERT INTO app.payments (user_id, course_id, provider, provider_reference, amount_cents, currency, status) VALUES ($1, $2, 'qpaypro', $3, $4, $5, 'paid') ON CONFLICT (provider_reference) DO NOTHING",
-          [event.userId, event.courseId, event.reference, event.amountCents, event.currency],
+          "INSERT INTO app.payments (user_id, course_id, provider, provider_reference, amount_cents, currency, purpose, status) VALUES ($1, $2, 'qpaypro', $3, $4, $5, $6, 'paid') ON CONFLICT (provider_reference) DO NOTHING",
+          [event.userId, event.courseId, event.reference, event.amountCents, event.currency, event.purpose],
         );
-        await client.query(
-          "INSERT INTO app.enrollments (user_id, course_id, status) VALUES ($1, $2, 'active') ON CONFLICT (user_id, course_id) DO UPDATE SET status = 'active'",
-          [event.userId, event.courseId],
-        );
+        if (event.purpose === "course") {
+          await client.query(
+            "INSERT INTO app.enrollments (user_id, course_id, status) VALUES ($1, $2, 'active') ON CONFLICT (user_id, course_id) DO UPDATE SET status = 'active'",
+            [event.userId, event.courseId],
+          );
+        }
       });
       return { ok: true };
     },
@@ -693,7 +736,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       await requireAdmin(request);
       const body = request.body as AdminCourseBody;
       const rows = await query<CourseRow>(
-        "INSERT INTO app.courses (slug, title, description, price_cents, currency, published) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, slug, title, description, price_cents, currency, published, created_at",
+        "INSERT INTO app.courses (slug, title, description, price_cents, currency, published, certificate_price_cents) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, slug, title, description, price_cents, currency, published, certificate_price_cents, created_at",
         [
           body.slug,
           body.title,
@@ -701,6 +744,7 @@ export async function buildApp(): Promise<FastifyInstance> {
           body.priceCents ?? 0,
           body.currency ?? "GTQ",
           body.published ?? false,
+          body.certificatePriceCents ?? 0,
         ],
       );
       const row = rows[0];
@@ -731,6 +775,25 @@ export async function buildApp(): Promise<FastifyInstance> {
         throw httpError(500, "Insert failed");
       }
       return reply.status(201).send(toLesson(row));
+    },
+  );
+
+  app.post(
+    "/api/admin/lesson-blocks",
+    {
+      schema: {
+        body: { $ref: "adminLessonBlockBody#" },
+        response: { 201: { $ref: "lessonBlock#" }, ...errorResponses },
+      },
+    },
+    // Crea un bloque de texto, imagen o contenido interactivo dentro de una lección; solo admin.
+    // POST /api/admin/lesson-blocks {"lessonId":"11111111-1111-4111-8111-111111111111","kind":"text","position":1,"payload":{"text":"Hola"}} -> 201 {"id":"d1","lessonId":"...","kind":"text","position":1,"payload":{"text":"Hola"},"createdAt":"..."}
+    // {"lessonId":"...","kind":"image","payload":{"src":"/vitaris-mark.jpg","alt":"Marca"}} -> 201 con position 0 por omisión
+    // {"lessonId":"...","kind":"image","payload":{"src":"javascript:alert(1)"}} -> 400 {"error":"Invalid block payload"}
+    // Sin rol admin -> 403 {"error":"Forbidden"}; posición repetida en la misma lección -> 500; kind distinto de text/image/interactive -> 400 por adminLessonBlockBody#.
+    // Reutiliza requireAdmin, parseBlockPayload y toLessonBlock de content.ts, query, httpError y lessonBlock#; INSERT parametrizado con JSON.stringify(payload)::jsonb y RETURNING de todas las columnas.
+    async (request, reply) => {
+      throw new Error("TODO");
     },
   );
 
@@ -831,6 +894,43 @@ export async function buildApp(): Promise<FastifyInstance> {
   );
 
   app.get(
+    "/api/certificates/:courseId/status",
+    {
+      schema: {
+        params: { $ref: "courseIdParam#" },
+        response: { 200: { $ref: "certificateStatus#" }, ...errorResponses },
+      },
+    },
+    // Indica si el certificado está bloqueado, es gratis, requiere pago o ya se puede descargar, y devuelve el nombre editable.
+    // GET /api/certificates/11111111-1111-4111-8111-111111111111/status con curso completo y certificado Q125 sin pagar -> 200 {"status":"payment-required","amountCents":12500,"currency":"GTQ","certificatePriceCents":12500,"displayName":"Gustavo"}
+    // Con pago confirmado -> {"status":"ready","amountCents":0,...}; con 1 de 2 lecciones -> {"status":"locked","amountCents":0,...}
+    // Con certificate_price_cents 0 -> {"status":"free","amountCents":0,"certificatePriceCents":0,...}
+    // Sin inscripción -> 404 {"error":"Enrollment not found"}; sin sesión -> 401; uuid inválido -> 400.
+    // Reutiliza requireUser, assertUuid, query, certificateAccess de pricing.ts, certificateCurrency y certificateStatus#; una consulta parametrizada que cuente lecciones, progreso y pagos con purpose='certificate' y status='paid'.
+    async (request) => {
+      throw new Error("TODO");
+    },
+  );
+
+  app.post(
+    "/api/certificates/:courseId/checkout",
+    {
+      schema: {
+        params: { $ref: "courseIdParam#" },
+        response: { 201: { $ref: "certificateCheckout#" }, ...errorResponses },
+      },
+    },
+    // Inicia el pago del certificado: crea un pago pendiente y devuelve la referencia que QPayPro confirmará por webhook.
+    // POST /api/certificates/11111111-1111-4111-8111-111111111111/checkout con curso gratis y certificado Q125 -> 201 {"reference":"cert-550e8400-e29b-41d4-a716-446655440000","amountCents":12500,"currency":"GTQ"}
+    // Curso incompleto -> 403 {"error":"Course not completed"}; certificado gratis -> 403 {"error":"Certificate is free"}; pago ya registrado -> 403 {"error":"Certificate already paid"}
+    // Sin sesión -> 401; uuid inválido -> 400; sin inscripción -> 404 {"error":"Enrollment not found"}.
+    // Reutiliza requireUser, assertUuid, query, randomUUID, certificateAccess, certificateCurrency, httpError y certificateCheckout#; INSERT parametrizado en app.payments con purpose='certificate', status='pending' y provider_reference único.
+    async (request, reply) => {
+      throw new Error("TODO");
+    },
+  );
+
+  app.get(
     "/api/certificates/:courseId",
     {
       schema: {
@@ -838,40 +938,13 @@ export async function buildApp(): Promise<FastifyInstance> {
         response: { ...errorResponses },
       },
     },
+    // Emite el PDF solo si el curso está completo y, cuando el certificado cuesta, ya está pagado; congela recipient_name al emitir.
+    // GET /api/certificates/11111111-1111-4111-8111-111111111111 con 2 de 2 lecciones y certificado gratis -> 200 application/pdf, Content-Disposition attachment; filename="certificate-<courseId>.pdf" y payload que empieza con "%PDF-"
+    // Con 1 de 2 lecciones -> 403 {"error":"Course not completed"}; con certificado Q125 sin pagar -> 402 {"error":"Certificate payment required"}
+    // Sin inscripción -> 404 {"error":"Enrollment not found"}; sin sesión -> 401; uuid inválido -> 400.
+    // Reutiliza requireUser, assertUuid, query, randomUUID, certificateAccess, renderCertificate, readBranding, httpError, isoDate y CertificateStateRow; INSERT en app.certificates con recipient_name y ON CONFLICT (user_id, course_id) DO NOTHING.
     async (request, reply) => {
-      const userId = await requireUser(request);
-      const { courseId } = request.params as { courseId: string };
-      assertUuid(courseId);
-      const rows = await query<CertificateRow>(
-        "SELECT c.title AS course_title, u.name AS user_name, (SELECT count(*) FROM app.lessons l WHERE l.course_id = c.id) AS total_lessons, (SELECT count(*) FROM app.lesson_progress p INNER JOIN app.lessons l ON l.id = p.lesson_id WHERE l.course_id = c.id AND p.user_id = $1 AND p.completed = true) AS done_lessons FROM app.enrollments e INNER JOIN app.courses c ON c.id = e.course_id INNER JOIN auth.\"user\" u ON u.id = e.user_id WHERE e.user_id = $1 AND e.course_id = $2",
-        [userId, courseId],
-      );
-      const row = rows[0];
-      if (!row) {
-        throw httpError(404, "Enrollment not found");
-      }
-      const totalLessons = Number(row.total_lessons);
-      const doneLessons = Number(row.done_lessons);
-      if (totalLessons === 0 || doneLessons < totalLessons) {
-        throw httpError(403, "Course not completed");
-      }
-
-      await query(
-        "INSERT INTO app.certificates (user_id, course_id, serial) VALUES ($1, $2, $3) ON CONFLICT (user_id, course_id) DO NOTHING",
-        [userId, courseId, randomUUID()],
-      );
-
-      const pdf = await renderCertificate({
-        recipientName: row.user_name,
-        courseTitle: row.course_title,
-        issuedAt: new Date(),
-        branding: await readBranding(),
-      });
-
-      return reply
-        .header("Content-Type", "application/pdf")
-        .header("Content-Disposition", `attachment; filename="certificate-${courseId}.pdf"`)
-        .send(pdf);
+      throw new Error("TODO");
     },
   );
 

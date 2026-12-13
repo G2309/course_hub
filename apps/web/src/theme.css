@@ -1553,6 +1553,62 @@ main:has(.auth-shell):focus-visible .auth-shell {
   }
 }
 
+.lesson-block {
+  margin-block: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--brand-accent);
+  border-radius: var(--radius);
+  background: var(--surface-accent);
+  color: var(--text-primary);
+}
+
+.lesson-block p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.lesson-block-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+.lesson-block-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: var(--brand-text);
+}
+
+.lesson-block-check input {
+  accent-color: var(--brand-accent);
+}
+
+.certificate-payment {
+  margin-block: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--brand-gold);
+  border-radius: var(--radius);
+  background: var(--gold-surface);
+  color: var(--gold-text);
+}
+
+.drawer-title {
+  color: var(--brand-primary-hover);
+}
+
+.syllabus-item-active {
+  background: var(--surface-hover);
+}
+
+.btn-primary:hover {
+  background: var(--brand-primary-hover);
+}
+
 @media (max-height: 620px) and (width < 880px) {
   .auth-brand {
     min-height: clamp(6.5rem, 24svh, 9rem);

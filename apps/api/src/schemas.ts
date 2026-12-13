@@ -75,6 +75,7 @@ const sharedSchemas = [
       currency: { type: "string" },
       published: { type: "boolean" },
       createdAt: { type: "string" },
+      certificatePriceCents: { type: "integer" },
     },
   },
   {
@@ -254,6 +255,7 @@ const sharedSchemas = [
       priceCents: { type: "integer", minimum: 0 },
       currency: { type: "string", minLength: 3, maxLength: 3 },
       published: { type: "boolean" },
+      certificatePriceCents: { type: "integer", minimum: 0 },
     },
   },
   {
@@ -370,6 +372,106 @@ const sharedSchemas = [
       userId: { type: "string" },
       companyId: uuid,
       courseId: uuid,
+    },
+  },
+  {
+    $id: "lessonBlockPayload",
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      text: { type: "string" },
+      src: { type: "string" },
+      alt: { type: "string" },
+      type: { type: "string" },
+      prompt: { type: "string" },
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            id: { type: "string" },
+            label: { type: "string" },
+          },
+        },
+      },
+    },
+  },
+  {
+    $id: "lessonBlock",
+    type: "object",
+    required: ["id", "lessonId", "kind", "position", "payload", "createdAt"],
+    additionalProperties: false,
+    properties: {
+      id: uuid,
+      lessonId: uuid,
+      kind: { type: "string" },
+      position: { type: "integer" },
+      payload: { $ref: "lessonBlockPayload#" },
+      createdAt: { type: "string" },
+    },
+  },
+  {
+    $id: "lessonBlockList",
+    type: "object",
+    required: ["blocks"],
+    additionalProperties: false,
+    properties: {
+      blocks: { type: "array", items: { $ref: "lessonBlock#" } },
+    },
+  },
+  {
+    $id: "adminLessonBlockBody",
+    type: "object",
+    required: ["lessonId", "kind", "payload"],
+    additionalProperties: false,
+    properties: {
+      lessonId: uuid,
+      kind: { type: "string", enum: ["text", "image", "interactive"] },
+      position: { type: "integer", minimum: 0 },
+      payload: { $ref: "lessonBlockPayload#" },
+    },
+  },
+  {
+    $id: "certificateStatus",
+    type: "object",
+    required: ["status", "amountCents", "currency", "certificatePriceCents", "displayName"],
+    additionalProperties: false,
+    properties: {
+      status: { type: "string", enum: ["locked", "free", "payment-required", "ready"] },
+      amountCents: { type: "integer" },
+      currency: { type: "string" },
+      certificatePriceCents: { type: "integer" },
+      displayName: { type: "string" },
+    },
+  },
+  {
+    $id: "certificateCheckout",
+    type: "object",
+    required: ["reference", "amountCents", "currency"],
+    additionalProperties: false,
+    properties: {
+      reference: { type: "string" },
+      amountCents: { type: "integer" },
+      currency: { type: "string" },
+    },
+  },
+  {
+    $id: "profileNameBody",
+    type: "object",
+    required: ["name"],
+    additionalProperties: false,
+    properties: {
+      name: { type: "string", minLength: 1, maxLength: 200 },
+    },
+  },
+  {
+    $id: "profileNameResult",
+    type: "object",
+    required: ["name"],
+    additionalProperties: false,
+    properties: {
+      name: { type: "string" },
     },
   },
 ];
