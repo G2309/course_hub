@@ -8,10 +8,10 @@ import { auth } from "./auth.js";
 import { readBranding } from "./brand.js";
 import { renderCertificate } from "./certificate.js";
 import { config } from "./config.js";
-import { parseBlockPayload, toLessonBlock, type BlockKind, type LessonBlockRow } from "./content.js";
+import { parseBlockPayload, toLessonBlock, type BlockKind, type BlockPayload, type LessonBlockRow } from "./content.js";
 import { query, withTransaction } from "./db.js";
 import { sendEmail } from "./email.js";
-import { certificateAccess, certificateCurrency, expectedPaymentAmount, type CoursePriceRow, type PaymentPurpose } from "./pricing.js";
+import { certificateAccess, certificateCurrency, expectedPaymentAmount, paymentPurposes, type CoursePriceRow, type PaymentPurpose } from "./pricing.js";
 import { normalizeDisplayName } from "./profile.js";
 import { registerSchemas } from "./schemas.js";
 import { signVideo } from "./video.js";
@@ -217,7 +217,40 @@ function verifySignature(raw: Buffer, signature: string): boolean {
 // Casos borde: [], null, "texto", amountCents 0/10.5/-1, purpose: "refund", reference de 129 caracteres y userId vacío dan 400; sin "event" se rechaza.
 // Reutiliza httpError, uuidPattern, paymentPurposes de pricing.ts y el patrón /^[A-Z]{3}$/; el handler ya aplica verifySignature, rawBodies y withTransaction.
 function parseWebhookEvent(payload: unknown): WebhookEvent {
-  throw new Error("TODO");
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    throw httpError(400, "Invalid webhook payload");
+  }
+  const body = payload as Record<string, unknown>;
+  if (body.event !== "payment.succeeded" && body.event !== "certificate.succeeded") {
+    throw httpError(400, "Unsupported webhook event");
+  }
+  const purpose =
+    "purpose" in body
+      ? body.purpose
+      : body.event === "certificate.succeeded"
+        ? "certificate"
+        : "course";
+  const { reference, userId, courseId, amountCents, currency } = body;
+  if (
+    typeof purpose !== "string" ||
+    !paymentPurposes.includes(purpose as PaymentPurpose) ||
+    typeof reference !== "string" ||
+    reference.length < 1 ||
+    reference.length > 128 ||
+    typeof userId !== "string" ||
+    userId.length < 1 ||
+    userId.length > 128 ||
+    typeof courseId !== "string" ||
+    !uuidPattern.test(courseId) ||
+    typeof amountCents !== "number" ||
+    !Number.isInteger(amountCents) ||
+    amountCents <= 0 ||
+    typeof currency !== "string" ||
+    !/^[A-Z]{3}$/.test(currency)
+  ) {
+    throw httpError(400, "Invalid webhook payload");
+  }
+  return { reference, userId, courseId, amountCents, currency, purpose: purpose as PaymentPurpose };
 }
 
 async function requireUser(request: FastifyRequest): Promise<string> {
@@ -339,6 +372,33 @@ function toEnrollment(row: EnrollmentRow) {
     status: row.status,
     enrolledAt: isoDate(row.enrolled_at),
   };
+}
+
+const certificateStateSql =
+  "SELECT c.title AS course_title, u.name AS user_name, c.certificate_price_cents, (SELECT count(*) FROM app.lessons l WHERE l.course_id = e.course_id) AS total_lessons, (SELECT count(*) FROM app.lesson_progress p WHERE p.completed = true AND p.user_id = e.user_id AND p.lesson_id IN (SELECT l.id FROM app.lessons l WHERE l.course_id = e.course_id)) AS done_lessons, (SELECT count(*) FROM app.payments pay WHERE pay.user_id = e.user_id AND pay.course_id = e.course_id AND pay.purpose = 'certificate' AND pay.status = 'paid') AS paid FROM app.enrollments e JOIN app.courses c ON c.id = e.course_id JOIN auth.\"user\" u ON u.id = e.user_id WHERE e.user_id = $1 AND e.course_id = $2 AND e.status = 'active'";
+
+async function loadCertificateState(userId: string, courseId: string): Promise<CertificateStateRow> {
+  const rows = await query<CertificateStateRow>(certificateStateSql, [userId, courseId]);
+  const row = rows[0];
+  if (!row) {
+    throw httpError(404, "Enrollment not found");
+  }
+  return row;
+}
+
+function certificateProgress(row: CertificateStateRow): { completed: boolean; paid: boolean; priceCents: number } {
+  const total = Number(row.total_lessons);
+  const done = Number(row.done_lessons);
+  return {
+    completed: total > 0 && done >= total,
+    paid: Number(row.paid) > 0,
+    priceCents: Number(row.certificate_price_cents) || 0,
+  };
+}
+
+function certificateAccessFor(row: CertificateStateRow) {
+  const { completed, paid, priceCents } = certificateProgress(row);
+  return certificateAccess({ coursePriceCents: 0, certificatePriceCents: priceCents, completed, paid });
 }
 
 export async function buildApp(): Promise<FastifyInstance> {
@@ -576,7 +636,16 @@ export async function buildApp(): Promise<FastifyInstance> {
     // Un payload corrupto en la base -> 500 {"error":"Internal Server Error"}.
     // Reutiliza requireUser, assertUuid, requireEnrollment, assertLessonUnlocked, query, toLessonBlock de content.ts y lessonBlockList#; SQL parametrizado "SELECT id, lesson_id, kind, position, payload, created_at FROM app.lesson_blocks WHERE lesson_id = $1 ORDER BY position, created_at".
     async (request) => {
-      throw new Error("TODO");
+      const userId = await requireUser(request);
+      const { id } = request.params as { id: string };
+      assertUuid(id);
+      await requireEnrollment(userId, id);
+      await assertLessonUnlocked(userId, id);
+      const rows = await query<LessonBlockRow>(
+        "SELECT id, lesson_id, kind, position, payload, created_at FROM app.lesson_blocks WHERE lesson_id = $1 ORDER BY position, created_at",
+        [id],
+      );
+      return { blocks: rows.map(toLessonBlock) };
     },
   );
 
@@ -659,7 +728,16 @@ export async function buildApp(): Promise<FastifyInstance> {
     // Casos borde: "", null, 42 y "A".repeat(121) son rechazados por normalizeDisplayName; la respuesta nunca incluye el correo ni el rol.
     // Reutiliza requireUser, normalizeDisplayName de profile.ts, query, httpError y profileNameResult#; SQL "UPDATE auth.\"user\" SET name = $1 WHERE id = $2" siempre parametrizado.
     async (request) => {
-      throw new Error("TODO");
+      const userId = await requireUser(request);
+      const body = request.body as { name: unknown };
+      let name: string;
+      try {
+        name = normalizeDisplayName(body.name);
+      } catch {
+        throw httpError(400, "Invalid display name");
+      }
+      await query('UPDATE auth."user" SET name = $1 WHERE id = $2', [name, userId]);
+      return { name };
     },
   );
 
@@ -793,7 +871,23 @@ export async function buildApp(): Promise<FastifyInstance> {
     // Sin rol admin -> 403 {"error":"Forbidden"}; posición repetida en la misma lección -> 500; kind distinto de text/image/interactive -> 400 por adminLessonBlockBody#.
     // Reutiliza requireAdmin, parseBlockPayload y toLessonBlock de content.ts, query, httpError y lessonBlock#; INSERT parametrizado con JSON.stringify(payload)::jsonb y RETURNING de todas las columnas.
     async (request, reply) => {
-      throw new Error("TODO");
+      await requireAdmin(request);
+      const body = request.body as AdminLessonBlockBody;
+      let payload: BlockPayload;
+      try {
+        payload = parseBlockPayload(body.kind, body.payload);
+      } catch {
+        throw httpError(400, "Invalid block payload");
+      }
+      const rows = await query<LessonBlockRow>(
+        "INSERT INTO app.lesson_blocks (lesson_id, kind, position, payload) VALUES ($1, $2, $3, $4::jsonb) RETURNING id, lesson_id, kind, position, payload, created_at",
+        [body.lessonId, body.kind, body.position ?? 0, JSON.stringify(payload)],
+      );
+      const row = rows[0];
+      if (!row) {
+        throw httpError(500, "Insert failed");
+      }
+      return reply.status(201).send(toLessonBlock(row));
     },
   );
 
@@ -908,7 +1002,18 @@ export async function buildApp(): Promise<FastifyInstance> {
     // Sin inscripción -> 404 {"error":"Enrollment not found"}; sin sesión -> 401; uuid inválido -> 400.
     // Reutiliza requireUser, assertUuid, query, certificateAccess de pricing.ts, certificateCurrency y certificateStatus#; una consulta parametrizada que cuente lecciones, progreso y pagos con purpose='certificate' y status='paid'.
     async (request) => {
-      throw new Error("TODO");
+      const userId = await requireUser(request);
+      const { courseId } = request.params as { courseId: string };
+      assertUuid(courseId);
+      const row = await loadCertificateState(userId, courseId);
+      const access = certificateAccessFor(row);
+      return {
+        status: access.status,
+        amountCents: access.amountCents,
+        currency: certificateCurrency,
+        certificatePriceCents: certificateProgress(row).priceCents,
+        displayName: row.user_name,
+      };
     },
   );
 
@@ -926,7 +1031,27 @@ export async function buildApp(): Promise<FastifyInstance> {
     // Sin sesión -> 401; uuid inválido -> 400; sin inscripción -> 404 {"error":"Enrollment not found"}.
     // Reutiliza requireUser, assertUuid, query, randomUUID, certificateAccess, certificateCurrency, httpError y certificateCheckout#; INSERT parametrizado en app.payments con purpose='certificate', status='pending' y provider_reference único.
     async (request, reply) => {
-      throw new Error("TODO");
+      const userId = await requireUser(request);
+      const { courseId } = request.params as { courseId: string };
+      assertUuid(courseId);
+      const row = await loadCertificateState(userId, courseId);
+      const { paid, priceCents } = certificateProgress(row);
+      const access = certificateAccessFor(row);
+      if (access.status === "locked") {
+        throw httpError(403, "Course not completed");
+      }
+      if (!(priceCents > 0)) {
+        throw httpError(403, "Certificate is free");
+      }
+      if (paid) {
+        throw httpError(403, "Certificate already paid");
+      }
+      const reference = `cert-${randomUUID()}`;
+      await query(
+        "INSERT INTO app.payments (user_id, course_id, provider, provider_reference, amount_cents, currency, purpose, status) VALUES ($1, $2, 'qpaypro', $3, $4, $5, 'certificate', 'pending')",
+        [userId, courseId, reference, access.amountCents, certificateCurrency],
+      );
+      return reply.status(201).send({ reference, amountCents: access.amountCents, currency: certificateCurrency });
     },
   );
 
@@ -944,7 +1069,31 @@ export async function buildApp(): Promise<FastifyInstance> {
     // Sin inscripción -> 404 {"error":"Enrollment not found"}; sin sesión -> 401; uuid inválido -> 400.
     // Reutiliza requireUser, assertUuid, query, randomUUID, certificateAccess, renderCertificate, readBranding, httpError, isoDate y CertificateStateRow; INSERT en app.certificates con recipient_name y ON CONFLICT (user_id, course_id) DO NOTHING.
     async (request, reply) => {
-      throw new Error("TODO");
+      const userId = await requireUser(request);
+      const { courseId } = request.params as { courseId: string };
+      assertUuid(courseId);
+      const row = await loadCertificateState(userId, courseId);
+      const { completed } = certificateProgress(row);
+      if (!completed) {
+        throw httpError(403, "Course not completed");
+      }
+      if (certificateAccessFor(row).status === "payment-required") {
+        throw httpError(402, "Certificate payment required");
+      }
+      await query(
+        "INSERT INTO app.certificates (user_id, course_id, serial, recipient_name) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, course_id) DO NOTHING",
+        [userId, courseId, randomUUID(), row.user_name],
+      );
+      const pdf = await renderCertificate({
+        recipientName: row.user_name,
+        courseTitle: row.course_title,
+        issuedAt: new Date(),
+        branding: await readBranding(),
+      });
+      return reply
+        .header("Content-Type", "application/pdf")
+        .header("Content-Disposition", `attachment; filename="certificate-${courseId}.pdf"`)
+        .send(pdf);
     },
   );
 

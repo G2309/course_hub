@@ -33,6 +33,13 @@ describe("certificateAccess", () => {
       amountCents: 0,
     });
   });
+
+  it("sigue siendo gratis aunque ya exista un pago", () => {
+    expect(certificateAccess({ ...base, certificatePriceCents: 0, paid: true })).toEqual({
+      status: "free",
+      amountCents: 0,
+    });
+  });
 });
 
 describe("expectedPaymentAmount", () => {

@@ -534,6 +534,28 @@ describe("POST /api/payments/qpaypro/webhook", () => {
     );
   });
 
+  it("activates a certificate payment without enrolling the student", async () => {
+    const raw = webhookBody({ event: "certificate.succeeded", reference: "cert-123", amountCents: 12500 });
+    txClient.query.mockResolvedValueOnce({
+      rows: [{ price_cents: 0, certificate_price_cents: 12500, currency: "GTQ" }],
+    });
+
+    const response = await sendWebhook(raw);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ ok: true });
+    expect(txClient.query).toHaveBeenCalledTimes(2);
+    expect(txClient.query).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining("INSERT INTO app.payments"),
+      [userId, courseId, "cert-123", 12500, "GTQ", "certificate"],
+    );
+    expect(txClient.query).not.toHaveBeenCalledWith(
+      expect.stringContaining("INSERT INTO app.enrollments"),
+      expect.anything(),
+    );
+  });
+
   it("rejects a payment whose amount differs from the course price", async () => {
     txClient.query.mockResolvedValueOnce({
       rows: [{ price_cents: 2500, currency: "GTQ" }],
@@ -571,7 +593,9 @@ describe("POST /api/payments/qpaypro/webhook", () => {
     ["array payload", undefined],
     ["bad course id", { courseId: "nope" }],
     ["negative amount", { amountCents: -1 }],
+    ["zero amount", { amountCents: 0 }],
     ["fractional amount", { amountCents: 10.5 }],
+    ["invalid purpose", { purpose: "refund" }],
     ["lowercase currency", { currency: "gtq" }],
     ["empty reference", { reference: "" }],
     ["too long reference", { reference: "r".repeat(129) }],
@@ -940,7 +964,7 @@ describe("GET /api/certificates/:courseId", () => {
     );
     expect(response.rawPayload.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(state.query).toHaveBeenLastCalledWith(
-      expect.stringContaining("INSERT INTO app.certificates"),
+      expect.stringMatching(/INSERT INTO app\.certificates[\s\S]*ON CONFLICT \(user_id, course_id\) DO NOTHING/),
       [userId, courseId, expect.stringMatching(/^[0-9a-f-]{36}$/), "Ada Lovelace"],
     );
   });

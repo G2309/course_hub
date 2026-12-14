@@ -59,8 +59,28 @@ export function shade(hex: string, factor: number): string {
 // derivePaletteTokens({ ...emptyBrand, primaryColor: 'red', accentColor: '#abcdef' }) -> primary '#0B345A', accent '#ABCDEF' (se normaliza a mayúsculas), focus '#0B345A'
 // Casos borde: '#fff', 'javascript:...' y null se ignoran; primaryHover = shade(primary, 0.75) y brandText = shade(secondary, 0.7); los tokens fijos (gold, superficies) no dependen de la marca.
 // Reutiliza hexColor, defaultTokens, shade y el tipo Brand de brand.ts; applyBrand consume el resultado.
-export function derivePaletteTokens(_brand: Brand): PaletteTokens {
-  throw new Error("TODO")
+export function derivePaletteTokens(brand: Brand): PaletteTokens {
+  const primary = hexColor.test(brand.primaryColor) ? brand.primaryColor.toUpperCase() : null
+  const secondary = hexColor.test(brand.secondaryColor) ? brand.secondaryColor.toUpperCase() : null
+  const accent = typeof brand.accentColor === 'string' && hexColor.test(brand.accentColor) ? brand.accentColor.toUpperCase() : null
+  if (primary === null && secondary === null && accent === null) return { ...defaultTokens }
+  const basePrimary = primary ?? defaultTokens.primary
+  const baseSecondary = secondary ?? defaultTokens.secondary
+  const baseAccent = accent ?? defaultTokens.accent
+  return {
+    primary: basePrimary,
+    primaryHover: shade(basePrimary, 0.75),
+    secondary: baseSecondary,
+    accent: baseAccent,
+    brandText: shade(baseSecondary, 0.7),
+    gold: defaultTokens.gold,
+    goldText: defaultTokens.goldText,
+    goldSurface: defaultTokens.goldSurface,
+    surfaceHover: defaultTokens.surfaceHover,
+    surfaceAccent: defaultTokens.surfaceAccent,
+    cardAccent: baseAccent,
+    focus: basePrimary
+  }
 }
 
 // Convierte los tokens en el mapa de variables CSS que applyBrand escribe en document.documentElement.style.
@@ -68,6 +88,11 @@ export function derivePaletteTokens(_brand: Brand): PaletteTokens {
 // tokenCssVars({ ...defaultTokens, accent: '' }) -> el mismo mapa sin '--brand-accent'
 // tokenCssVars({ ...defaultTokens, primary: 'rojo' }) -> el mismo mapa sin '--brand-primary', porque solo se emiten valores que cumplen hexColor
 // Reutiliza tokenToCssVar, hexColor y PaletteTokens; no escribas en el DOM aquí, eso lo hace applyBrand en brand.ts.
-export function tokenCssVars(_tokens: PaletteTokens): Record<string, string> {
-  throw new Error("TODO")
+export function tokenCssVars(tokens: PaletteTokens): Record<string, string> {
+  const vars: Record<string, string> = {}
+  for (const token of Object.keys(tokenToCssVar) as (keyof PaletteTokens)[]) {
+    const value = tokens[token]
+    if (hexColor.test(value)) vars[tokenToCssVar[token]] = value
+  }
+  return vars
 }

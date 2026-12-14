@@ -38,6 +38,7 @@ describe("normalizeLessonBlock", () => {
     ["payload vacío", { ...base, payload: {} }],
     ["src con javascript", { ...base, kind: "image", payload: { src: "javascript:alert(1)", alt: "" } }],
     ["src externo", { ...base, kind: "image", payload: { src: "https://otro.example/x.png", alt: "x" } }],
+    ["src con doble barra", { ...base, kind: "image", payload: { src: "//attacker.example/t.png", alt: "x" } }],
     ["sin id", { ...base, id: "" }],
     ["sin lessonId", { ...base, lessonId: "" }],
   ])("devuelve null con %s", (_name, value) => {
@@ -91,5 +92,6 @@ describe("helpers y constantes", () => {
     expect(textOf("  hola  ", 4)).toBe("hola");
     expect(imageOf("/vitaris-mark.jpg")).toBe("/vitaris-mark.jpg");
     expect(imageOf("javascript:alert(1)")).toBeNull();
+    expect(imageOf("//attacker.example/t.png")).toBeNull();
   });
 });

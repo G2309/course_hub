@@ -9,5 +9,10 @@ export const displayNameMaxLength = 120;
 // Casos borde: "", null, 42, "A".repeat(121) y cadenas con saltos de línea lanzan; el resultado siempre tiene entre 2 y 120 caracteres.
 // Reutiliza displayNamePattern y displayNameMaxLength; el handler PATCH /api/me/name convierte el error en httpError(400, "Invalid display name").
 export function normalizeDisplayName(value: unknown): string {
-  throw new Error("TODO");
+  if (typeof value !== "string" || /[^\S ]/u.test(value)) throw new Error("Invalid display name");
+  const name = value.trim().replace(/ +/gu, " ");
+  if (name.length < 2 || name.length > displayNameMaxLength || !displayNamePattern.test(name)) {
+    throw new Error("Invalid display name");
+  }
+  return name;
 }

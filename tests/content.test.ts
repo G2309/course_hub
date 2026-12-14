@@ -24,9 +24,12 @@ describe("parseBlockPayload", () => {
   it.each([
     ["src con javascript", "image", { src: "javascript:alert(1)", alt: "" }],
     ["src absoluto externo", "image", { src: "https://otro.example/x.png", alt: "x" }],
+    ["src con doble barra", "image", { src: "//attacker.example/t.png", alt: "x" }],
+    ["kind desconocido", "video", { text: "Hola" }],
     ["texto vacío", "text", {}],
     ["texto en blanco", "text", { text: "   " }],
     ["interactivo sin items", "interactive", { items: [] }],
+    ["interactivo con items vacíos", "interactive", { type: "checklist", prompt: "P", items: [] }],
     ["interactivo con item inválido", "interactive", { type: "checklist", prompt: "P", items: [{ id: "", label: "x" }] }],
     ["payload nulo", "text", null],
     ["payload arreglo", "text", []],

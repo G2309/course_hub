@@ -93,6 +93,11 @@ describe("startCertificateCheckout", () => {
     fetchMock.mockResolvedValue(reply(201, { ...checkout, reference: "" }));
     await expect(startCertificateCheckout("c1")).rejects.toMatchObject({ status: 502 } satisfies Partial<ApiError>);
   });
+
+  it("lanza ApiError 502 con un monto cero", async () => {
+    fetchMock.mockResolvedValue(reply(201, { ...checkout, amountCents: 0 }));
+    await expect(startCertificateCheckout("c1")).rejects.toMatchObject({ status: 502 } satisfies Partial<ApiError>);
+  });
 });
 
 describe("updateProfileName", () => {

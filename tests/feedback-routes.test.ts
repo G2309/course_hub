@@ -317,6 +317,13 @@ describe("POST /api/certificates/:courseId/checkout", () => {
       amountCents: 12500,
       currency: "GTQ",
     });
+    expect(state.query).toHaveBeenCalledWith(expect.stringMatching(/INSERT INTO app\.payments[\s\S]*'pending'/), [
+      userId,
+      courseId,
+      expect.stringMatching(/^cert-/),
+      12500,
+      "GTQ",
+    ]);
   });
 });
 

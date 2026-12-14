@@ -134,8 +134,9 @@ export function parseLessonBlocks(data: unknown): LessonBlock[] {
 // Con 403 {"error":"Enrollment required"} -> ApiError('No tienes acceso a este curso', 403); con 403 {"error":"Lección bloqueada"} -> ApiError con status 403; con 401 -> ApiError 401
 // Casos borde: bloques con src 'javascript:...' se descartan y un body que no es JSON válido produce ApiError 502.
 // Reutiliza request, parseLessonBlocks, encodeURIComponent y ApiError; la ruta es `/lessons/${encodeURIComponent(lessonId)}/blocks` y los mensajes de error siguen readError.
-export async function getLessonBlocks(_lessonId: string): Promise<LessonBlock[]> {
-  throw new Error("TODO")
+export async function getLessonBlocks(lessonId: string): Promise<LessonBlock[]> {
+  const data = await request(`/lessons/${encodeURIComponent(lessonId)}/blocks`)
+  return parseLessonBlocks(data).sort((left, right) => left.position - right.position)
 }
 
 // Lee el estado del certificado: bloqueado, gratis, pendiente de pago o listo, junto con el nombre que se puede editar.
@@ -144,8 +145,18 @@ export async function getLessonBlocks(_lessonId: string): Promise<LessonBlock[]>
 // Con 404 {"error":"Enrollment not found"} -> ApiError 404; sin sesión -> ApiError 401
 // Casos borde: status desconocido, amountCents negativo o displayName vacío se normalizan a 'locked', 0 y '' respectivamente; currency se recorta a 3 letras.
 // Reutiliza request, asRecord, asString, asNumber, encodeURIComponent y ApiError; la ruta es `/certificates/${encodeURIComponent(courseId)}/status` y responde al schema certificateStatus#.
-export async function getCertificateStatus(_courseId: string): Promise<CertificateState> {
-  throw new Error("TODO")
+export async function getCertificateStatus(courseId: string): Promise<CertificateState> {
+  const source = asRecord(await request(`/certificates/${encodeURIComponent(courseId)}/status`))
+  const rawStatus = asString(source.status)
+  const status: CertificateStatus =
+    rawStatus === 'free' || rawStatus === 'payment-required' || rawStatus === 'ready' ? rawStatus : 'locked'
+  return {
+    status,
+    amountCents: Math.max(0, Math.round(asNumber(source.amountCents))),
+    currency: asString(source.currency).trim().slice(0, 3).toUpperCase(),
+    certificatePriceCents: Math.max(0, Math.round(asNumber(source.certificatePriceCents))),
+    displayName: asString(source.displayName).trim()
+  }
 }
 
 // Crea el pago pendiente del certificado y devuelve la referencia que se mostrará en la pantalla de pago.
@@ -153,8 +164,18 @@ export async function getCertificateStatus(_courseId: string): Promise<Certifica
 // Con 403 {"error":"Course not completed"} -> ApiError 403; con 403 {"error":"Certificate already paid"} -> ApiError 403
 // Casos borde: referencia vacía o amountCents 0 lanzan ApiError 502; certificado gratis llega como 403 'Certificate is free'.
 // Reutiliza request, asRecord, asString, asNumber, encodeURIComponent y ApiError; usa method 'POST' con body {} en `/certificates/${encodeURIComponent(courseId)}/checkout` y responde al schema certificateCheckout#.
-export async function startCertificateCheckout(_courseId: string): Promise<CertificateCheckout> {
-  throw new Error("TODO")
+export async function startCertificateCheckout(courseId: string): Promise<CertificateCheckout> {
+  const source = asRecord(await request(`/certificates/${encodeURIComponent(courseId)}/checkout`, {
+    method: 'POST',
+    body: {}
+  }))
+  const reference = asString(source.reference).trim()
+  const amountCents = Math.max(0, Math.round(asNumber(source.amountCents)))
+  const currency = asString(source.currency).trim().slice(0, 3).toUpperCase()
+  if (reference === '' || amountCents <= 0) {
+    throw new ApiError('No pudimos crear el pago del certificado', 502)
+  }
+  return { reference, amountCents, currency }
 }
 
 // Guarda el nombre que aparecerá en el certificado y devuelve el nombre ya normalizado por el servidor.
@@ -163,8 +184,11 @@ export async function startCertificateCheckout(_courseId: string): Promise<Certi
 // updateProfileName('a') con 400 {"error":"Invalid display name"} -> ApiError('Nombre no válido', 400)
 // Casos borde: una respuesta sin name lanza ApiError 502; sin sesión, ApiError 401.
 // Reutiliza request, asRecord, asString, readError y ApiError; usa method 'PATCH' con body { name } en '/me/name' y responde al schema profileNameResult#.
-export async function updateProfileName(_name: string): Promise<string> {
-  throw new Error("TODO")
+export async function updateProfileName(name: string): Promise<string> {
+  const source = asRecord(await request('/me/name', { method: 'PATCH', body: { name } }))
+  const normalized = asString(source.name).trim()
+  if (normalized === '') throw new ApiError('No pudimos guardar tu nombre', 502)
+  return normalized
 }
 
 // Crea un bloque de contenido desde el panel de administración y devuelve el bloque ya normalizado.
@@ -173,8 +197,10 @@ export async function updateProfileName(_name: string): Promise<string> {
 // Con 403 {"error":"Forbidden"} -> ApiError 403; con 400 {"error":"Invalid block payload"} -> ApiError 400
 // Casos borde: respuesta corrupta o bloque inválido lanzan ApiError('No pudimos leer el bloque creado', 502).
 // Reutiliza request, normalizeLessonBlock, errorMessage y ApiError; usa method 'POST' en '/admin/lesson-blocks' y responde al schema lessonBlock#.
-export async function createLessonBlock(_input: LessonBlockInput): Promise<LessonBlock> {
-  throw new Error("TODO")
+export async function createLessonBlock(input: LessonBlockInput): Promise<LessonBlock> {
+  const block = normalizeLessonBlock(await request('/admin/lesson-blocks', { method: 'POST', body: input }))
+  if (block === null) throw new ApiError('No pudimos leer el bloque creado', 502)
+  return block
 }
 type RequestOptions = {
   method?: string
